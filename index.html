@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 地球</title>
+<meta name="claude:search" content="可交互的 3D 地球：地球自转与昼夜交替，晨昏线扫过各大洲，夜间城市灯光按人口和人均 GDP 加权，可调权重；点任意位置看当地时间与日出日落。另有热带气旋模式：按大洲和年份选择全球 2017–2026 年的台风、飓风和气旋，回放从生成、移动、登陆到消散的完整路径，带螺旋云系和风眼。还有地球内部模式：切开一角看六个圈层，并可去掉海水查看海沟和洋脊。类似地球仪、昼夜地图、飓风路径图。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#03060d;--ink:#e8eef7;--dim:#8fa0b8;--panel:rgba(10,18,34,.74);--line:rgba(140,170,220,.18);--acc:#ffb547;--sky:#7fb4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;font-size:13px;font-weight:500;padding:2px 8px;border-radius:99px;background:rgba(3,6,13,.62);border:1px solid rgba(255,181,71,.5);white-space:nowrap;transform:translate(-50%,-150%);transition:opacity .25s}
+.lab.sun{border-color:rgba(255,220,120,.9);color:#ffe2a0}
+</style>
+<div id="stage"></div>
+<div id="labels"></div>
+
+<style>
+header{position:fixed;top:0;left:0;padding:20px clamp(16px,4vw,40px);pointer-events:none;max-width:min(600px,62vw);display:flex;gap:10px;align-items:flex-start}
+.hd-t{transition:opacity .3s}
+#hdBtn{position:static;pointer-events:auto;flex:none;margin-top:4px}
+.noHd .hd-t{display:none}
+#hdBtn svg{transform:rotate(180deg)}.noHd #hdBtn svg{transform:none}
+#hdBtn .lb{display:none}.noHd #hdBtn .lb{display:inline}
+h1{margin:0;font-size:clamp(30px,4.6vw,46px);line-height:1.05;font-weight:700}
+header p{margin:8px 0 0;color:var(--dim);font-size:15px}
+#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--dim);font-size:15px;pointer-events:none;transition:opacity .4s}
+</style>
+<header>
+  <div class="hd-t"><h1>地球自转与昼夜交替</h1>
+  <p>太阳的方向固定，地球自西向东转动。夜晚灯光由人口和当地经济水平共同决定，权重可在底部调节；按 H 可隐藏全部面板。点“实时”回到此刻，再点地球上任意位置，就能看到那里的当地时间和昼夜。</p></div>
+  <button class="tab" id="hdBtn" aria-expanded="true" aria-label="收起标题"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg><span class="lb">标题</span></button>
+</header>
+<div id="status">正在加载…</div>
+
+<style>
+#pop{position:fixed;left:0;top:0;width:250px;background:rgba(8,14,28,.9);border:1px solid rgba(255,181,71,.55);border-radius:14px;padding:12px 14px 12px;backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.5);transition:opacity .2s;z-index:5}
+#pop[hidden]{display:none}
+#pop::after{content:"";position:absolute;left:var(--ax,50%);bottom:-7px;width:12px;height:12px;background:inherit;border-right:1px solid rgba(255,181,71,.55);border-bottom:1px solid rgba(255,181,71,.55);transform:translateX(-50%) rotate(45deg)}
+#pop.below::after{bottom:auto;top:-7px;transform:translateX(-50%) rotate(225deg)}
+#pop .h{display:flex;justify-content:space-between;align-items:start;gap:8px}
+#pop .nm{font-weight:700;font-size:17px;line-height:1.25}
+#pop .sub{font-size:12px;color:var(--dim)}
+#pop .x{border:0;background:none;color:var(--dim);font-size:22px;line-height:1;width:32px;height:32px;margin:-6px -8px 0 0;cursor:pointer;border-radius:8px}
+#pop .x:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+#pop .tm{font-size:38px;font-weight:700;line-height:1.1;margin-top:8px}
+#pop .dt{font-size:13px;color:var(--dim)}
+#pop .rw{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:6px;align-items:center}
+#pop .rw span:first-child{color:var(--dim)}
+#pop .mode{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--dim);margin-left:6px;vertical-align:middle}
+#pop .mode.live{border-color:#ff5d5d;color:#ff8a8a}
+#pop .note{font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.4}
+#clock .live{font-size:11px;color:#ff8a8a;border:1px solid #ff5d5d;border-radius:99px;padding:0 7px;margin-left:6px}
+</style>
+<div id="pop" hidden>
+  <div class="h"><div><div class="nm" id="pNm"></div><div class="sub num"><span id="pLL"></span><span class="mode" id="pMode"></span></div></div><button class="x" id="pX" aria-label="关闭">×</button></div>
+  <div class="tm num" id="pTm"></div>
+  <div class="dt num" id="pDt"></div>
+  <div class="rw"><span>状态</span><span><span class="pill" id="pSt"></span> <span class="num" id="pEl"></span></span></div>
+  <div class="rw"><span>日出 / 日落</span><b class="num" id="pRs" style="font-weight:500"></b></div>
+  <div class="note" id="pNote"></div>
+</div>
+
+<style>
+#side{position:fixed;top:18px;right:clamp(12px,2vw,24px);width:280px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - var(--ctlh,150px) - 70px);transition:transform .35s ease,opacity .35s ease}
+.noSide #side{transform:translateX(calc(100% + 40px));opacity:0;pointer-events:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;backdrop-filter:blur(10px)}
+#clock .t{font-size:40px;font-weight:700;line-height:1.05;letter-spacing:.01em}
+#clock .k{font-size:13px;color:var(--dim)}
+#clock .row{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:6px}
+#clock .row b{font-weight:500}
+#clock .row[hidden]{display:none}
+#ss{color:#ffd27a}
+#list{overflow:auto;padding:4px}
+.ct{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:8px 10px;cursor:pointer;min-height:44px}
+.ct:hover{background:rgba(255,255,255,.05)}
+.ct .n{font-weight:500;white-space:nowrap}.pill{white-space:nowrap}
+.ct .lt{font-size:18px;font-weight:500;text-align:right}
+.ct .dl{grid-column:1/3;font-size:12px;color:var(--dim)}
+.pill{font-size:12px;padding:1px 8px;border-radius:99px;justify-self:start}
+.p-day{background:#ffd27a;color:#2a1a00}.p-night{background:#1d2b4d;color:#a9c3ff}.p-dawn{background:#ff9a6b;color:#2a0e00}
+.ct .bar{grid-column:3;height:6px;width:64px;border-radius:3px;background:#1d2b4d;position:relative;overflow:hidden;justify-self:end}
+.ct .bar i{position:absolute;top:0;bottom:0;background:#ffd27a}
+.ct .bar s{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;text-decoration:none}
+</style>
+<aside id="side">
+  <div class="card" id="clock">
+    <div class="k">世界时 UTC<span class="live" id="liveTag" hidden>实时</span></div>
+    <div class="t num" id="utc">--:--</div>
+    <div class="row"><span class="k">日期</span><b class="num" id="date">—</b></div>
+    <div class="row" id="ssRow"><span class="k">太阳直射点</span><b class="num" id="ss">—</b></div>
+    <div class="row"><span class="k">指针位置</span><b class="num" id="ll">—</b></div>
+  </div>
+  <div class="card day-only" id="list"></div>
+  <div class="card wx-only" id="storms"><div id="legend"></div></div>
+  <div class="card geo-only" id="geoCard">
+    <div class="gh">地球内部结构</div>
+    <div class="k">从外到内，点任一圈层看详细数据</div>
+    <div id="geoLayers"></div>
+    <div class="gh2">三个主要分界面</div>
+    <div id="geoBounds"></div>
+    <div id="geoDepth" hidden><div class="gh2">海底深度</div><div class="dbar"></div><div class="dlab"><span>陆地</span><span>0</span><span>-2000</span><span>-4000</span><span>-6000</span><span>-8000 m</span></div></div>
+    <div class="k gnote">圈层深度采用地球物理常用的 PREM 参考模型；温度和压力是估计范围。剖面里的地壳厚度放大了 3 倍，否则细得看不见。</div>
+  </div>
+  <div class="card wx-only" id="focus" hidden>
+    <div class="fh"><div><div class="fn" id="fName"></div><div class="k" id="fSub"></div></div><div class="fbtns"><button class="b" id="fReplay">从头播放</button><button class="b" id="fBack">返回列表</button></div></div>
+    <div id="fPhase"><i></i><span></span></div>
+    <div class="fbar"><div id="fGrad"></div><s id="fNow"></s></div>
+    <div class="fbl"><span>生成</span><span id="fPeak">峰值</span><span>消散</span></div>
+    <div class="fst">
+      <div><span class="k">最大风速</span><b class="num" id="fW"></b></div>
+      <div><span class="k">中心气压</span><b class="num" id="fP"></b></div>
+      <div><span class="k">移动</span><b class="num" id="fM"></b></div>
+      <div><span class="k">已持续</span><b class="num" id="fD"></b></div>
+      <div><span class="k">累计路程</span><b class="num" id="fK"></b></div>
+      <div><span class="k">时间 (UTC)</span><b class="num" id="fT"></b></div>
+    </div>
+    <div id="fChain"></div>
+    <div class="k fnote">时间均为世界时（UTC），北京时间加 8 小时。点链路中的任一环节可以跳到那个时刻。</div>
+  </div>
+</aside>
+
+<style>
+#ctl{position:fixed;left:clamp(12px,2vw,24px);right:clamp(12px,2vw,24px);bottom:clamp(10px,2.5vh,22px);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(12px);transition:transform .35s ease,opacity .35s ease}
+.sl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);white-space:nowrap}
+.sl input{width:96px;height:36px;accent-color:var(--acc)}.sl b{color:var(--ink);font-weight:500;width:2.4em}
+.sl input:disabled{opacity:.35}
+#lightNote{font-size:13px;color:var(--dim);line-height:1.55;border-top:1px solid var(--line);padding-top:8px;max-width:980px}
+#lightNote b{color:var(--ink);font-weight:500}#lightNote[hidden]{display:none}
+.wx-only{display:none!important}.wx .wx-only:not([hidden]){display:flex!important}.wx .day-only{display:none!important}
+#storms{flex-direction:column;overflow:auto;padding:4px;min-height:0}
+#legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--dim);padding:4px 10px 8px}
+#legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.st .pill{color:#1b1205}.st.on{background:rgba(255,255,255,.06);box-shadow:inset 2px 0 0 var(--acc)}.st.off{opacity:.55}
+.lab.storm{border-width:1.5px;font-weight:700}
+select.b{appearance:none;padding-right:28px;background:rgba(255,255,255,.04) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%238fa0b8' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 8px center/14px;color:var(--ink)}
+select.b option{background:#0b1222}
+#wxTl{flex:1 1 260px;display:flex;align-items:center;gap:10px}#wxTl label{font-size:13px;color:var(--dim);white-space:nowrap}#wxT{flex:1;height:40px;accent-color:var(--acc)}#wxTv{font-size:14px;white-space:nowrap}
+#wxNote,#geoNote{font-size:12px;color:var(--dim);line-height:1.5}
+.geo .day-only{display:none!important}.geo-only{display:none!important}.geo .geo-only:not([hidden]){display:flex!important}
+.geo #play,.geo #tFollow,.geo #tCloud,.geo #clock,.geo #pop{display:none!important}
+#geoCard{flex-direction:column;gap:6px;overflow:auto;min-height:0;flex:1 1 auto}
+#geoCard .gh{font-size:20px;font-weight:700}#geoCard .gh2{font-size:13px;color:var(--dim);margin-top:6px}#geoCard .k{font-size:12px;color:var(--dim)}
+.lay{display:grid;grid-template-columns:14px 1fr auto;gap:0 8px;align-items:center;text-align:left;background:none;border:0;border-radius:10px;padding:7px 8px;cursor:pointer;color:var(--ink);min-height:40px}
+.lay:hover{background:rgba(255,255,255,.06)}.lay.sel{background:rgba(255,181,71,.13)}
+.lay i{width:12px;height:12px;border-radius:3px}.lay b{font-weight:500}.lay em{font-style:normal;font-size:12px;color:var(--dim)}
+.lay .ld{display:none;grid-column:1/4;font-size:12.5px;padding:6px 0 2px 22px}.lay.sel .ld{display:block}
+.lay .ld div{display:flex;gap:10px;padding:1px 0}.lay .ld div span:first-child{color:var(--dim);width:3em;flex:none}
+.lay .ld p{margin:4px 0 0;color:var(--dim);line-height:1.5}
+#geoBounds div{font-size:12.5px;padding:2px 8px;display:flex;flex-direction:column}#geoBounds span{color:var(--dim);font-size:12px}
+.dbar{height:10px;border-radius:5px;margin:4px 8px 2px;background:linear-gradient(90deg,#9a8f5a 0 8%,#d1bd99 8%,#ab977a 30%,#877868 55%,#6b5f59 75%,#33293a 100%)}
+.dlab{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding:0 8px}
+.gnote{line-height:1.45;margin-top:4px}
+#gExL[hidden]{display:none!important}
+.lab.geol{font-size:13px;background:rgba(10,6,4,.7);border-color:rgba(255,220,170,.55);transform:translate(-50%,-50%)}
+.lab.geot{font-size:12px;border-color:rgba(160,180,255,.6);background:rgba(8,10,24,.72);transform:translate(-50%,-140%)}
+.lab.geor{font-size:12px;border-color:rgba(255,255,255,.35);background:rgba(8,10,24,.6);transform:translate(-50%,-140%)}
+#wxSpdV{font-size:12.5px;color:var(--dim);align-items:center;white-space:nowrap}
+#focus{flex-direction:column;gap:8px;overflow:auto}
+#focus>*{flex:none}
+#focus .fh>div{flex:1;min-width:0}#focus .fh .b{flex:none}
+#focus .fbtns{display:flex;flex-direction:column;gap:4px;flex:none}
+.focus #storms{display:none!important}
+#focus .fh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#focus .fn{font-size:24px;font-weight:700;line-height:1.1}
+#focus .k{font-size:12px;color:var(--dim)}
+#focus .b{min-height:34px;font-size:13px;padding:0 10px}
+#fPhase{font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px}
+#fPhase i{width:10px;height:10px;border-radius:50%;flex:none}
+.fbar{position:relative;height:10px;border-radius:5px;overflow:hidden;background:#1d2b4d}
+#fGrad{position:absolute;inset:0}
+#fNow{position:absolute;top:-1px;bottom:-1px;width:3px;background:#fff;box-shadow:0 0 6px #fff;text-decoration:none}
+.fbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);position:relative;height:16px}
+#fPeak{position:absolute;transform:translateX(-50%)}
+.fst{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.fst b{display:block;font-size:16px;font-weight:500}
+.fnote{line-height:1.45}
+#fChain{display:flex;flex-direction:column;gap:1px;border-top:1px solid var(--line);padding-top:6px;overflow:auto;position:relative}
+#focus{overflow:hidden!important}#focus>#fChain{flex:1 1 auto;min-height:96px}
+.focus #focus{flex:1 1 auto;min-height:0}
+@media(min-width:861px){.focus #clock{display:none}}
+@media(max-height:760px){#focus .fnote{display:none}}
+.st .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st .dl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev{display:grid;grid-template-columns:14px 1fr auto;gap:0 8px;text-align:left;background:none;border:0;padding:5px 6px;border-radius:8px;cursor:pointer;color:var(--ink);align-items:start}
+.ev:hover{background:rgba(255,255,255,.06)}
+.ev i{width:10px;height:10px;border-radius:50%;margin-top:5px;grid-row:span 2}
+.ev i.dia{border-radius:1px;transform:rotate(45deg) scale(.85)}
+.ev b{font-weight:500;font-size:14px}.ev em{font-style:normal;font-size:12px;color:var(--dim);white-space:nowrap}.ev span{font-size:12px;color:var(--dim);grid-column:2/4;line-height:1.4}
+.ev.fut{opacity:.42}.ev.now{background:rgba(255,181,71,.14)}
+.ftick{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.9}
+.lab.evl{font-size:12px;font-weight:500;padding:1px 7px;transform:translate(-50%,-160%)}
+.lab.evl.lf{border-color:#ff6b6b;color:#ffd0d0}.lab.evl.gn{border-color:#7cffb2;color:#c9ffe0}.lab.evl.en{border-color:#c8d0dc;color:#e3e8ef}
+#wxReg{max-width:300px}
+.noCtl #ctl{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none}
+.noCtl{--ctlh:0px}
+.tab{position:fixed;z-index:4;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);cursor:pointer;font-size:13px;color:var(--dim);transition:bottom .35s ease,right .35s ease,top .35s ease,color .2s}
+.tab:hover{color:var(--ink);border-color:rgba(255,181,71,.6)}
+.tab svg{width:14px;height:14px;transition:transform .35s ease}
+#ctlBtn{left:50%;translate:-50% 0;bottom:calc(var(--ctlh,150px) + clamp(10px,2.5vh,22px) + 8px)}
+.noCtl #ctlBtn{bottom:clamp(10px,2.5vh,22px)}
+.noCtl #ctlBtn svg{transform:rotate(180deg)}
+#sideBtn{top:24px;right:calc(280px + clamp(12px,2vw,24px) + 8px)}
+.noSide #sideBtn{right:clamp(12px,2vw,24px)}
+.noSide #sideBtn svg{transform:rotate(180deg)}
+.tab .lb{display:none}.noCtl #ctlBtn .lb,.noSide #sideBtn .lb{display:inline}
+.line{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{font-size:13px;color:var(--dim);margin-right:2px}
+.b{min-height:40px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font-size:14px;white-space:nowrap}
+.b:hover{border-color:rgba(255,181,71,.6)}
+.b[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1b1205;font-weight:500}
+#play{width:84px;font-weight:500}
+#tl{flex:1 1 260px;display:flex;align-items:center;gap:10px}
+#tl label{font-size:13px;color:var(--dim);white-space:nowrap}
+#tod{flex:1;height:40px;accent-color:var(--acc)}
+#todv{font-size:14px;width:44px}
+@media(max-width:860px){
+  .noSide #side{transform:translateY(20px)}
+  #sideBtn{top:16px;right:12px}
+  .noSide #sideBtn{right:12px}
+  #sideBtn svg{transform:rotate(90deg)}.noSide #sideBtn svg{transform:rotate(-90deg)}
+  #sideBtn .lb{display:inline}
+  #ctlBtn,.noCtl #ctlBtn{left:auto;right:12px;translate:none;top:60px;bottom:auto}
+  #ctlBtn .lb{display:inline}
+  header p{display:none}header{max-width:70vw}
+  #side{top:auto;bottom:var(--dock,170px);left:12px;right:12px;width:auto;flex-direction:row;max-height:none}
+  #clock{flex:none;width:150px;padding:10px}#clock .t{font-size:28px}#clock .row:nth-of-type(4){display:none}#clock .row{flex-direction:column;gap:0;margin-top:4px;font-size:12px}
+  #list,#storms{flex:1;display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;gap:4px}
+  #legend{display:none}
+  .wx #storms .ct{flex:none;width:214px;scroll-snap-align:start}
+  #geoCard{flex:1;max-height:40vh}#geoCard .gnote{display:none}
+  #focus{flex:1;max-height:42vh}#focus .fnote{display:none}#wxReg{max-width:200px}.fst{grid-template-columns:1fr 1fr 1fr}.fst b{font-size:14px}#focus .fn{font-size:19px}.st .lt{font-size:15px;white-space:nowrap}
+  .ct{flex:none;width:170px;scroll-snap-align:start}
+  .b{padding:0 10px;font-size:13px}
+}
+@media(max-width:600px){h1{font-size:26px}#ctl{padding:8px;gap:6px}.line{gap:6px 10px}.grp{gap:4px}.grp>span,#tl label{display:none}.b{min-height:36px;padding:0 9px;font-size:12.5px}#play{width:60px}#tl{flex-basis:100%}#tod{height:32px}
+  #list .ct{width:184px;padding:6px 8px;min-height:0;gap:2px 8px}.ct .bar{width:48px}.ct .lt{font-size:16px}}
+@media(max-width:520px){#clock{display:none}}
+</style>
+<button class="tab" id="sideBtn" aria-expanded="true" aria-controls="side"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg><span class="lb">时间与城市</span></button>
+<button class="tab" id="ctlBtn" aria-expanded="true" aria-controls="ctl"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"/></svg><span class="lb">控制面板</span></button>
+<div id="ctl">
+  <div class="line">
+    <div class="grp">
+      <button class="b" id="play" aria-pressed="true">暂停</button>
+      <span class="day-only">速度</span><div id="rates" class="grp day-only"></div>
+      <div id="wxSpd" class="grp wx-only"><span>倍速</span></div><span id="wxSpdV" class="wx-only num"></span>
+    </div>
+    <div id="tl" class="day-only"><label for="tod">一天中的时刻 (UTC)</label><input type="range" id="tod" min="0" max="1439" step="1"><span id="todv" class="num">--:--</span></div>
+  </div>
+  <div class="line">
+    <div class="grp" id="modes"><span>模式</span><button class="b" id="mDay" aria-pressed="true">昼夜</button><button class="b" id="mWx" aria-pressed="false">热带气旋</button><button class="b" id="mGeo" aria-pressed="false">地球内部</button></div>
+    <div class="grp day-only" id="seasons"><span>季节</span></div>
+    <div class="grp"><span>显示</span>
+      <button class="b" id="tFollow" aria-pressed="true">视角随地球转</button>
+      <button class="b day-only" id="tTerm" aria-pressed="true">晨昏线</button>
+      <button class="b" id="tCloud" aria-pressed="true">云层</button>
+      <button class="b" id="tAtmo" aria-pressed="true">大气</button>
+    </div>
+  </div>
+  <div class="line wx-only" id="wxLine">
+    <div class="grp"><span>区域</span><select class="b" id="wxReg" aria-label="按大洲选择海域"></select><span>年份</span><select class="b" id="wxYear" aria-label="选择年份"></select></div>
+    <div id="wxTl"><label for="wxT" id="wxTlab">风暴季时间轴</label><input type="range" id="wxT" min="0" max="100" step="1" value="0"><span id="wxTv" class="num"></span></div>
+    <div class="grp"><span>显示</span>
+      <button class="b" id="wFollow" aria-pressed="true">跟随风暴</button>
+      <button class="b" id="wSun" aria-pressed="true" title="显示或隐藏太阳直射点标记、海面反光和时间面板里的直射点信息">太阳直射点</button>
+      <button class="b" id="wFull" aria-pressed="true">完整路径</button>
+      <button class="b" id="wIR" aria-pressed="false">增强色彩</button>
+      <button class="b" id="wNight" aria-pressed="false">昼夜光照</button>
+    </div>
+  </div>
+  <div class="line wx-only"><div id="wxNote">数据：NOAA IBTrACS v04r01 全球热带气旋最佳路径（2026 年 12 月 13 日版，汇总各国气象机构，每 3 小时一个定位点），2017–2026 年；最近一季含临时数据，之后可能修订。登陆点按路径与国界线计算，登陆时刻和强度由前后定位点插值估算，可能与各国官方公报相差一两个小时。西北太平洋强度按中国气象局等级（2 分钟平均风速），其他海域按萨菲尔-辛普森等级（1 分钟平均风速）。风暴云系是按每个时刻的强度绘制的示意图，不是当时的卫星云图。</div></div>
+  <div class="line geo-only" id="geoLine">
+    <div class="grp"><span>显示</span>
+      <button class="b" id="gCut" aria-pressed="true">内部剖面</button>
+      <button class="b" id="gDry" aria-pressed="false">去掉海水</button>
+      <button class="b" id="gTr" aria-pressed="true">海沟与洋脊标注</button>
+    </div>
+    <label class="sl" id="gExL" hidden>地形夸张<input type="range" id="gEx" min="1" max="40" step="1" value="15"><b class="num" id="gExV">15×</b></label>
+  </div>
+  <div class="line geo-only"><div id="geoNote">海底地形：NASA 地球观测站根据 GEBCO（全球海洋测深图）制作的地形与海底深度图，约 10 公里一个像素。数据最深只到 8000 米，更深的海沟按 8000 米显示，标注里写的是实测最大深度。为了看得清，地形高低默认放大 15 倍，可以调节。</div></div>
+  <div class="line day-only">
+    <div class="grp" id="lpre"><span>灯光</span>
+      <button class="b" data-a="0.85" data-b="0">只看人口</button>
+      <button class="b" data-a="0.85" data-b="1">人口 × 经济</button>
+      <button class="b" data-a="0.85" data-b="2">经济优先</button>
+    </div>
+    <label class="sl">人口指数 α<input type="range" id="la" min="0.4" max="1.2" step="0.05" value="0.85"><b class="num" id="lav">0.85</b></label>
+    <label class="sl">经济指数 β<input type="range" id="lb" min="0" max="2.5" step="0.1" value="1"><b class="num" id="lbv">1.0</b></label>
+    <label class="sl">亮度<input type="range" id="lgn" min="0.3" max="3" step="0.05" value="1"></label>
+    <button class="b" id="lInfo" aria-expanded="false" aria-controls="lightNote">算法说明</button>
+  </div>
+  <div id="lightNote" class="day-only" hidden>每个城镇的灯光强度 = <b>人口<sup>α</sup> × (所在国人均 GDP ÷ 世界均值)<sup>β</sup></b>。每个城镇按强度画出亮核和光晕，相邻城镇叠加，最后做柔和的饱和处理，避免大城市过曝。α 越大，大城市和小镇的差距越大；β 越大，富国和穷国的差距越大，β = 0 时只看人口。<br>数据：GeoNames 人口 1000 以上的 12.2 万个城镇；CIA《世界概况》人均 GDP（购买力平价，多为 2017 年估值），世界均值按人口加权约 <span id="lref"></span> 美元。经济数据只到国家一级，同一国家内部的发达程度差异（比如中国东部和西部）只能通过人口体现。<span id="lfb"></span></div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+{
+const LAND=[[-298,-400,-299,-403,-301,-405,-311,-404,-322,-405,-329,-403,-331,-401,-320,-401,-309,-402,-306,-400,-303,-398,-298,-400],[-796,-397,-806,-398,-812,-396,-815,-395,-815,-394,-819,-393,-816,-391,-806,-392,-801,-393,-797,-395,-796,-397],[-226,-390,-220,-392,-217,-395,-217,-398,-217,-400,-224,-402,-233,-403,-242,-404,-252,-405,-264,-405,-271,-403,-270,-401,-259,-400,-255,-398,-252,-396,-250,-394,-247,-392,-243,-390,-241,-390,-233,-389,-226,-390],[-606,-368,-600,-368,-594,-367,-596,-369,-601,-370,-608,-370,-613,-368,-612,-367,-606,-368],[-628,-367,-620,-369,-623,-369,-630,-369,-636,-367,-633,-366,-628,-367],[-495,-360,-489,-360,-484,-360,-481,-363,-485,-362,-491,-362,-497,-362,-504,-363,-509,-362,-512,-359,-509,-359,-502,-359,-495,-360],[-342,-355,-342,-357,-343,-359,-344,-361,-350,-362,-355,-363,-362,-362,-359,-360,-365,-361,-371,-362,-375,-360,-375,-358,-370,-356,-366,-356,-360,-356,-359,-353,-359,-352,-359,-348,-356,-345,-351,-344,-349,-346,-347,-348,-345,-350,-344,-353,-342,-355],[-900,-424,-895,-421,-886,-422,-884,-422,-883,-421,-881,-421,-880,-420,-880,-421,-879,-421,-872,-423,-866,-421,-864,-420,-850,-419,-845,-421,-843,-421,-835,-423,-821,-424,-810,-426,-790,-427,-776,-425,-755,-426,-743,-428,-729,-427,-716,-425,-714,-423,-734,-423,-750,-421,-755,-420,-768,-418,-767,-416,-765,-414,-763,-412,-764,-410,-773,-409,-776,-407,-784,-406,-772,-406,-760,-405,-753,-407,-744,-405,-736,-403,-732,-402,-734,-400,-740,-398,-748,-397,-758,-396,-767,-396,-777,-395,-780,-393,-786,-392,-790,-390,-792,-384,-789,-385,-785,-387,-777,-386,-769,-385,-765,-387,-757,-387,-750,-386,-744,-385,-738,-383,-731,-382,-731,-381,-732,-379,-731,-377,-725,-376,-722,-378,-714,-377,-708,-375,-701,-375,-694,-375,-688,-374,-682,-373,-676,-372,-672,-372,-669,-372,-661,-372,-655,-372,-648,-372,-641,-372,-634,-372,-627,-373,-620,-372,-613,-372,-605,-373,-599,-372,-593,-371,-587,-370,-581,-371,-575,-370,-570,-369,-566,-370,-565,-372,-561,-374,-556,-372,-550,-374,-544,-375,-538,-376,-531,-376,-524,-375,-517,-375,-510,-376,-503,-377,-501,-374,-504,-373,-506,-371,-513,-371,-516,-369,-517,-367,-518,-363,-515,-364,-508,-364,-502,-364,-496,-365,-491,-366,-488,-368,-482,-368,-475,-367,-468,-366,-462,-366,-457,-367,-450,-367,-446,-363,-442,-365,-436,-366,-430,-365,-426,-367,-419,-368,-413,-368,-407,-369,-403,-367,-401,-366,-396,-368,-390,-367,-385,-368,-381,-370,-374,-369,-369,-368,-364,-367,-358,-366,-351,-366,-345,-365,-340,-364,-337,-362,-336,-360,-336,-358,-338,-356,-340,-354,-341,-352,-342,-351,-343,-349,-342,-347,-340,-345,-338,-343,-337,-341,-338,-339,-339,-337,-336,-334,-334,-333,-330,-331,-327,-329,-323,-328,-321,-326,-318,-324,-315,-323,-310,-323,-307,-321,-304,-320,-299,-320,-296,-319,-293,-317,-289,-316,-286,-318,-288,-319,-293,-321,-295,-322,-299,-321,-303,-322,-306,-323,-310,-324,-313,-325,-313,-327,-313,-329,-311,-331,-314,-332,-319,-333,-321,-334,-324,-336,-328,-338,-328,-340,-327,-342,-324,-343,-320,-345,-316,-346,-314,-348,-313,-350,-311,-352,-309,-354,-308,-355,-307,-360,-305,-362,-305,-364,-303,-366,-304,-368,-307,-371,-310,-372,-316,-373,-319,-375,-322,-376,-329,-378,-336,-379,-342,-380,-349,-381,-353,-383,-361,-383,-370,-383,-378,-384,-386,-384,-385,-386,-377,-386,-371,-388,-368,-390,-374,-391,-382,-391,-390,-392,-390,-394,-390,-396,-384,-398,-383,-399,-377,-401,-366,-402,-357,-403,-350,-405,-341,-407,-329,-407,-316,-409,-308,-410,-298,-412,-294,-414,-291,-416,-285,-414,-277,-413,-268,-411,-258,-410,-249,-409,-236,-409,-224,-409,-214,-410,-211,-408,-204,-407,-191,-407,-181,-406,-172,-405,-162,-404,-150,-403,-143,-402,-146,-400,-148,-398,-148,-396,-158,-396,-168,-397,-178,-397,-180,-395,-179,-392,-177,-391,-169,-389,-161,-388,-155,-387,-149,-385,-144,-383,-138,-382,-131,-382,-127,-381,-120,-381,-112,-381,-106,-380,-100,-378,-95,-377,-88,-376,-83,-374,-79,-372,-77,-371,-82,-369,-81,-367,-77,-366,-72,-365,-67,-364,-61,-362,-58,-360,-55,-358,-51,-356,-46,-357,-43,-358,-37,-358,-37,-357,-34,-355,-29,-355,-28,-357,-22,-357,-15,-356,-9,-356,-3,-356,-1,-358,4,-357,9,-356,15,-355,21,-354,26,-353,31,-352,36,-351,39,-349,42,-351,48,-350,51,-352,54,-354,60,-353,62,-351,67,-350,74,-350,76,-352,80,-350,85,-350,91,-349,96,-349,102,-350,107,-350,110,-352,113,-353,118,-353,124,-352,130,-352,135,-352,140,-352,146,-351,150,-350,155,-349,160,-348,164,-347,167,-344,169,-343,175,-343,177,-345,181,-346,186,-346,190,-348,193,-349,198,-348,200,-346,205,-345,210,-343,215,-342,221,-341,224,-340,229,-339,233,-338,237,-339,242,-337,245,-335,250,-336,254,-334,255,-333,259,-331,263,-330,268,-329,273,-329,277,-329,282,-330,286,-331,286,-333,291,-335,294,-336,300,-337,303,-338,307,-340,312,-340,316,-339,320,-337,325,-338,330,-339,335,-339,339,-340,344,-340,349,-345,348,-346,348,-348,343,-350,339,-352,340,-353,345,-353,345,-355,342,-357,340,-359,344,-361,349,-361,355,-360,358,-358,360,-357,362,-355,365,-354,367,-352,369,-349,372,-349,378,-349,383,-348,388,-347,391,-345,392,-343,396,-342,400,-340,405,-339,407,-338,410,-337,414,-336,419,-337,423,-336,428,-335,434,-336,437,-334,440,-331,442,-332,444,-335,448,-336,453,-336,458,-336,463,-336,468,-336,471,-336,475,-336,479,-337,483,-336,489,-336,493,-336,499,-336,502,-335,504,-333,508,-332,514,-328,517,-329,521,-330,525,-332,531,-335,536,-335,540,-335,546,-334,551,-333,555,-332,559,-331,564,-330,568,-329,572,-330,574,-332,578,-333,584,-333,587,-335,593,-336,599,-336,604,-336,608,-334,612,-333,616,-332,621,-333,626,-334,631,-333,635,-333,639,-333,644,-334,649,-333,654,-332,659,-332,665,-332,669,-331,674,-331,675,-329,675,-327,678,-328,679,-330,681,-332,683,-334,687,-335,693,-334,700,-334,704,-334,711,-334,715,-334,722,-334,727,-335,731,-336,730,-338,733,-339,739,-341,744,-342,751,-343,757,-344,763,-344,768,-344,771,-343,776,-344,780,-346,784,-347,790,-347,796,-348,798,-350,804,-351,808,-353,813,-354,819,-354,825,-354,831,-354,837,-354,842,-355,847,-356,853,-357,856,-358,855,-360,853,-362,851,-364,849,-366,846,-368,840,-369,837,-371,830,-372,828,-374,825,-376,821,-377,819,-379,818,-381,817,-383,817,-385,820,-387,821,-389,824,-391,833,-392,835,-394,826,-395,818,-396,809,-396,805,-399,804,-401,802,-403,799,-405,806,-406,808,-408,812,-410,819,-412,825,-414,833,-415,844,-417,847,-419,861,-420,862,-421,866,-422,880,-421,891,-422,-900,-424],[-339,-269,-332,-272,-325,-273,-328,-276,-332,-276,-335,-274,-336,-277,-341,-278,-346,-277,-350,-276,-355,-275,-361,-272,-366,-270,-373,-264,-369,-265,-362,-269,-356,-270,-353,-268,-351,-265,-347,-263,-343,-263,-341,-266,-339,-269],[-293,-255,-289,-258,-290,-260,-297,-261,-299,-259,-303,-261,-306,-259,-300,-256,-296,-258,-293,-255],[351,-249,344,-249,344,-246,344,-244,345,-243,348,-245,353,-245,353,-246,351,-249],[727,-204,732,-206,735,-205,738,-204,741,-204,742,-210,740,-212,740,-216,738,-215,734,-218,733,-218,730,-218,727,-213,726,-210,724,-206,724,-204,727,-204],[865,-205,866,-207,870,-205,871,-207,871,-209,869,-211,866,-215,864,-217,865,-219,862,-219,857,-221,856,-224,853,-230,849,-232,847,-233,842,-233,839,-231,833,-231,833,-229,835,-226,842,-221,845,-220,848,-218,853,-215,856,-213,858,-209,860,-208,860,-205,864,-202,865,-205],[873,-181,877,-186,877,-183,879,-184,880,-188,884,-189,887,-190,890,-188,893,-188,891,-193,890,-196,886,-196,885,-197,885,-199,884,-200,883,-203,880,-206,876,-208,875,-207,873,-206,876,-202,874,-200,869,-198,869,-196,873,-194,874,-190,873,-187,871,-184,872,-183,869,-181,865,-176,863,-173,865,-172,868,-175,872,-176,873,-181],[836,-111,834,-112,831,-111,827,-108,824,-106,821,-102,820,-101,822,-101,825,-102,827,-104,829,-105,833,-108,836,-111],[892,-87,894,-88,893,-91,890,-91,887,-91,886,-89,888,-87,891,-88,892,-87],[-900,-83,897,-84,894,-85,893,-83,895,-82,897,-82,-900,-80,-899,-80,-900,-83],[839,-82,838,-83,836,-81,836,-79,839,-82],[836,-75,836,-79,835,-78,834,-78,833,-77,833,-73,836,-75],[250,-68,251,-74,252,-76,252,-79,251,-80,249,-77,248,-79,249,-82,249,-84,247,-86,247,-90,245,-96,243,-102,240,-112,238,-119,235,-125,231,-126,227,-128,224,-127,220,-125,219,-122,218,-118,217,-114,216,-110,217,-107,219,-106,219,-104,222,-100,222,-97,221,-95,220,-92,220,-87,222,-84,222,-81,225,-81,228,-80,229,-79,232,-79,234,-76,239,-73,240,-70,239,-68,241,-69,244,-65,244,-62,246,-60,248,-62,249,-64,250,-68],[718,-69,720,-73,723,-71,724,-73,727,-75,726,-77,727,-81,728,-84,729,-85,731,-89,730,-91,732,-95,737,-97,741,-100,744,-102,744,-103,746,-106,748,-112,750,-111,752,-113,754,-112,755,-117,758,-120,760,-122,764,-126,766,-130,766,-133,765,-136,768,-141,768,-145,767,-147,765,-152,765,-155,764,-158,762,-163,759,-165,757,-169,755,-172,754,-176,752,-178,750,-182,750,-186,750,-187,747,-189,742,-189,737,-191,735,-193,732,-195,727,-193,724,-192,725,-189,722,-190,718,-194,714,-193,711,-192,708,-192,703,-190,700,-187,699,-183,698,-181,695,-179,691,-178,692,-176,691,-172,689,-175,684,-176,687,-174,688,-171,689,-168,689,-164,685,-169,682,-170,680,-174,676,-172,676,-170,673,-166,670,-164,671,-163,665,-160,661,-160,657,-157,648,-158,641,-160,636,-161,631,-161,625,-164,621,-165,620,-167,618,-169,614,-170,611,-170,606,-169,603,-170,599,-170,596,-173,595,-172,593,-174,590,-175,586,-175,583,-175,578,-172,575,-171,575,-168,578,-167,579,-166,578,-165,579,-161,578,-158,576,-153,575,-150,575,-147,573,-144,573,-143,571,-141,570,-137,567,-133,567,-131,569,-133,567,-128,570,-130,571,-131,571,-129,569,-125,568,-123,567,-122,568,-119,569,-118,569,-115,569,-112,571,-109,571,-113,573,-109,577,-107,580,-105,584,-104,586,-103,587,-104,591,-102,594,-101,595,-100,596,-100,599,-100,604,-98,607,-96,608,-94,611,-91,611,-89,612,-86,615,-82,617,-86,619,-85,618,-83,619,-81,621,-82,622,-78,625,-75,626,-73,628,-73,628,-71,631,-72,631,-70,633,-70,635,-69,639,-71,642,-74,645,-74,648,-75,647,-72,649,-68,652,-67,651,-66,653,-63,656,-61,659,-62,663,-61,663,-58,659,-56,662,-56,665,-57,668,-59,672,-60,673,-60,676,-61,679,-60,681,-60,682,-59,685,-62,683,-64,682,-66,680,-67,680,-69,679,-71,677,-74,677,-75,681,-78,685,-79,688,-81,692,-84,693,-84,696,-85,696,-87,701,-89,704,-87,705,-84,706,-82,707,-79,709,-75,708,-73,708,-71,708,-68,708,-65,709,-64,708,-62,710,-59,711,-57,711,-55,713,-53,714,-56,714,-59,716,-60,716,-62,718,-64,718,-67,718,-69],[811,-52,812,-54,809,-54,807,-51,810,-52,811,-52],[604,-51,601,-51,595,-48,600,-47,602,-48,604,-50,604,-51],[804,-49,802,-49,799,-49,798,-48,799,-46,802,-47,803,-48,804,-49],[808,-48,808,-49,804,-45,803,-42,805,-42,806,-46,808,-48],[622,-51,618,-52,617,-51,618,-49,620,-46,625,-44,625,-43,630,-42,633,-42,635,-41,637,-42,635,-43,630,-46,625,-47,622,-51],[589,-40,591,-42,594,-41,596,-44,590,-45,586,-45,584,-45,585,-42,588,-42,589,-40],[615,-40,614,-43,606,-45,600,-44,600,-42,604,-41,607,-43,610,-42,615,-40],[799,-42,800,-43,796,-41,793,-39,791,-37,792,-37,794,-38,798,-40,799,-42],[788,-37,787,-37,785,-36,782,-34,783,-33,786,-35,788,-37],[543,-34,553,-34,554,-32,563,-35,565,-38,572,-39,579,-42,573,-44,567,-42,563,-42,558,-42,553,-41,547,-39,543,-38,541,-39,532,-37,531,-35,527,-34,530,-29,536,-30,540,-32,542,-32,543,-34],[674,-31,671,-34,671,-31,671,-29,672,-27,674,-29,674,-31],[779,-34,778,-35,776,-33,774,-30,773,-26,773,-25,774,-27,775,-28,778,-31,780,-33,779,-34],[760,-27,757,-28,757,-29,754,-30,751,-32,749,-32,744,-30,742,-29,742,-27,746,-28,749,-28,750,-25,751,-25,751,-28,754,-27,755,-26,758,-24,758,-21,761,-21,762,-22,762,-24,760,-27],[636,-17,634,-19,631,-18,630,-16,635,-16,636,-17],[652,-15,654,-19,650,-17,646,-17,643,-17,640,-17,641,-14,647,-14,652,-15],[766,-22,764,-24,763,-21,762,-19,760,-17,757,-15,753,-14,755,-12,757,-14,759,-15,761,-16,763,-18,765,-20,766,-22],[671,-6,672,-14,677,-17,681,-12,687,-9,692,-9,696,-10,700,-12,705,-13,714,-16,723,-19,726,-22,729,-24,730,-27,738,-30,739,-33,735,-34,736,-37,740,-40,744,-46,747,-45,746,-48,750,-48,749,-49,754,-51,753,-53,750,-53,749,-52,745,-51,740,-51,736,-47,733,-45,730,-40,724,-38,719,-40,716,-41,717,-45,713,-47,710,-46,705,-46,701,-41,696,-40,694,-42,688,-42,690,-38,693,-37,692,-31,690,-27,680,-23,676,-22,668,-18,667,-20,665,-21,664,-19,664,-17,660,-14,665,-12,669,-12,668,-11,661,-11,659,-8,655,-7,653,-5,659,-3,662,-2,670,-4,671,-6],[626,7,622,2,618,1,614,2,605,2,601,1,600,-3,605,-7,607,-5,617,-3,616,-5,614,-5,612,-8,608,-10,612,-16,611,-18,616,-23,616,-27,613,-28,611,-26,614,-22,609,-24,607,-23,608,-21,604,-18,605,-13,602,-15,602,-20,602,-28,599,-28,597,-27,598,-22,597,-17,595,-17,594,-14,596,-11,597,-7,599,1,600,3,604,7,608,5,615,4,620,5,625,8,626,7],[643,6,643,1,641,2,640,-1,642,-4,640,-4,638,-1,637,5,638,9,640,11,640,8,643,8,643,6],[529,-29,524,-29,519,-25,513,-21,511,-18,507,-14,505,-10,501,-3,496,1,495,5,493,9,488,12,486,17,482,19,477,25,476,27,480,27,487,26,492,21,496,18,498,16,503,10,508,10,512,7,515,3,519,1,517,-4,520,-5,522,-5,523,-9,524,-12,528,-12,531,-15,529,-22,529,-29],[589,9,595,5,589,4,587,1,588,-4,583,-7,583,-12,581,-20,580,-18,574,-21,572,-17,569,-17,566,-16,560,-17,559,-15,555,-15,551,-15,550,-8,548,-7,545,-2,545,2,545,7,548,10,552,8,556,9,557,13,559,14,565,16,569,19,571,23,573,25,577,27,581,31,584,35,586,35,588,32,588,30,592,29,596,27,596,25,592,25,593,22,589,21,587,16,590,11,589,9],[632,42,632,39,633,36,631,31,629,36,627,34,628,30,627,28,621,31,620,34,621,37,618,39,616,37,614,37,610,34,610,36,612,40,615,42,617,43,619,41,623,43,624,45,627,45,627,49,631,46,632,44,632,42],[406,31,402,30,399,34,398,41,401,49,404,46,407,43,409,38,408,32,406,31],[-305,51,-309,50,-310,50,-308,52,-308,54,-306,54,-304,54,-305,51],[620,51,618,50,617,47,615,45,612,49,613,50,614,51,615,54,617,55,617,51,620,56,620,51],[593,47,586,42,588,45,592,48,595,52,598,57,598,53,595,50,593,47],[609,59,612,58,616,58,616,56,613,54,610,52,610,55,610,57,609,59],[628,61,629,55,625,57,625,55,626,52,624,51,624,54,622,54,622,57,624,57,624,59,621,63,626,63,628,61],[608,65,606,61,604,64,602,67,606,67,608,65],[607,93,610,91,611,92,612,91,611,89,613,85,611,81,608,80,608,76,609,72,611,71,614,72,620,69,619,66,621,65,620,63,616,65,615,68,613,66,610,69,606,68,603,69,603,71,605,73,603,74,603,72,600,75,600,77,599,82,601,80,602,88,604,93,607,93],[-328,91,-329,90,-333,90,-336,90,-336,92,-335,93,-331,93,-329,92,-328,91],[-385,89,-386,89,-389,89,-392,91,-391,92,-389,93,-388,92,-384,92,-382,91,-381,89,-385,89],[-363,99,-359,99,-358,99,-354,99,-351,98,-350,98,-349,96,-346,97,-346,95,-344,95,-342,93,-343,91,-346,92,-348,92,-350,92,-351,91,-353,91,-353,92,-355,91,-357,88,-358,89,-359,90,-362,91,-364,91,-367,91,-370,90,-372,92,-372,93,-367,93,-363,92,-362,93,-364,96,-364,97,-367,98,-366,100,-363,99],[552,93,547,91,543,93,543,97,546,99,551,101,554,100,555,98,553,96,552,93],[-778,95,-780,95,-780,97,-780,99,-779,100,-780,101,-779,101,-777,100,-776,100,-775,99,-774,98,-774,97,-776,96,-778,95],[-780,103,-782,103,-783,104,-784,104,-784,105,-783,105,-781,105,-780,104,-780,103],[-784,106,-784,105,-787,105,-786,106,-784,106],[-788,107,-789,106,-791,107,-791,108,-790,109,-790,108,-788,107],[-797,110,-797,109,-799,110,-799,111,-798,111,-797,111,-797,110],[-398,114,-396,112,-392,113,-390,111,-386,108,-383,106,-381,106,-378,105,-378,104,-375,103,-371,101,-371,100,-375,100,-378,99,-382,100,-389,99,-385,102,-387,103,-391,104,-392,105,-394,108,-396,108,-401,109,-403,110,-409,111,-411,112,-409,113,-414,113,-417,111,-420,111,-420,110,-423,109,-425,109,-422,111,-421,113,-419,114,-416,115,-413,115,-411,116,-407,116,-403,116,-398,114],[-388,119,-389,119,-390,121,-392,123,-391,126,-389,126,-388,122,-388,119],[606,114,604,110,601,114,601,118,603,123,607,126,610,125,609,122,606,114],[-389,133,-395,132,-395,134,-393,134,-389,134,-389,133],[-385,133,-386,129,-387,130,-387,133,-389,135,-385,133],[673,171,674,169,671,166,669,168,666,166,665,164,662,165,662,167,665,170,667,170,670,172,673,171],[173,178,169,176,170,175,165,173,162,174,161,176,164,176,165,177,168,177,173,178],[119,179,121,177,125,177,129,177,129,176,131,177,131,175,124,175,118,176,119,179],[78,191,76,187,77,186,76,183,72,185,69,186,62,188,63,191,69,190,74,191,78,191],[46,206,49,203,48,196,46,196,44,195,42,196,42,202,41,205,44,204,46,206],[705,186,703,182,704,179,701,176,695,173,686,173,679,167,676,169,675,173,667,172,661,170,655,169,660,166,657,157,653,155,651,157,652,162,649,163,647,166,652,168,654,171,659,174,663,177,673,179,678,178,684,187,687,184,694,189,697,191,700,197,699,203,702,206,707,207,710,200,709,196,705,191,705,186],[48,211,46,207,44,208,43,211,44,213,47,215,48,211],[720,221,723,220,727,222,728,216,720,215,716,210,708,213,705,208,700,208,699,213,702,217,707,217,708,224,710,228,716,223,720,221],[-318,233,-315,232,-310,232,-313,230,-314,230,-321,232,-322,234,-320,235,-318,233],[-309,246,-311,245,-318,247,-323,249,-321,250,-314,249,-309,246],[-618,243,-620,242,-628,244,-630,246,-634,248,-635,249,-640,250,-642,253,-642,254,-637,253,-633,252,-629,251,-627,250,-625,247,-620,245,-618,243],[-281,253,-284,249,-281,251,-277,250,-279,248,-275,247,-272,248,-267,246,-269,243,-265,243,-265,241,-263,238,-265,233,-268,233,-271,234,-270,238,-271,239,-277,234,-280,235,-276,237,-281,238,-287,238,-296,238,-297,239,-294,241,-296,243,-292,246,-287,254,-284,256,-279,258,-277,258,-278,257,-281,253],[-664,270,-659,271,-660,265,-656,261,-658,261,-661,263,-663,265,-665,267,-666,269,-666,271,-664,270],[718,254,723,245,716,247,713,239,718,234,718,231,714,234,710,230,710,234,710,239,710,244,711,248,711,255,708,260,708,267,713,269,711,271,713,272,715,269,716,264,716,259,718,254],[-34,261,-43,258,-50,259,-46,264,-48,269,-42,273,-38,276,-34,276,-28,273,-31,269,-30,266,-34,261],[63,278,60,274,55,277,55,279,62,281,63,278],[-765,286,-770,284,-773,285,-773,287,-769,289,-766,290,-763,290,-761,288,-765,286],[-15,293,-20,288,-15,288,-10,288,-11,284,-16,280,-10,280,-6,273,-2,272,1,267,2,265,8,264,8,260,5,259,7,256,3,254,-4,254,-12,252,-15,253,-18,251,-23,252,-26,250,-29,251,-22,256,-17,257,-25,258,-26,260,-21,262,-24,264,-23,267,-15,267,-15,270,-18,273,-24,274,-25,275,-24,278,-25,279,-28,277,-28,281,-31,284,-29,289,-25,293,-21,293,-15,293],[-828,300,-831,299,-834,300,-837,301,-832,302,-828,301,-828,300],[-396,311,-398,308,-400,309,-402,310,-400,312,-398,312,-396,311],[-409,314,-415,311,-419,311,-420,312,-416,315,-409,315,-409,314],[-859,319,-856,318,-852,318,-848,317,-843,316,-844,316,-848,315,-851,316,-853,317,-858,317,-859,317,-859,319],[-426,328,-425,326,-422,327,-419,326,-414,324,-408,322,-408,320,-404,320,-401,319,-405,317,-413,318,-416,321,-420,318,-428,315,-429,318,-436,318,-432,320,-431,324,-429,329,-426,328],[-73,332,-74,329,-68,326,-75,322,-89,318,-93,317,-100,318,-114,320,-109,322,-120,324,-111,325,-111,327,-122,328,-118,331,-111,332,-103,329,-95,331,-89,330,-81,333,-73,332],[-379,336,-385,335,-386,338,-384,341,-379,341,-376,340,-376,338,-376,337,-379,336],[-900,345,-888,341,-875,336,-875,333,-872,332,-873,335,-859,335,-849,330,-854,328,-863,327,-863,322,-865,321,-869,321,-873,323,-880,325,-881,327,-886,328,-892,327,-895,329,-893,331,-899,329,-897,327,-900,325,900,325,894,323,887,323,892,320,895,316,897,315,897,313,896,312,887,313,873,309,868,308,861,305,853,302,852,299,845,303,831,299,829,301,824,299,818,299,816,296,810,291,810,289,816,288,815,281,811,281,809,276,811,274,802,272,800,266,793,265,791,260,784,255,782,258,780,266,777,277,780,284,784,287,784,289,792,290,801,297,809,302,818,306,822,313,816,312,813,308,801,303,797,309,784,307,771,299,775,296,764,294,756,294,757,298,749,298,743,296,727,297,711,295,695,285,676,274,684,273,686,270,691,269,694,271,700,271,707,265,707,261,703,256,703,250,700,242,693,235,691,232,684,226,678,220,674,217,668,214,665,214,661,216,655,213,654,211,652,211,650,210,648,208,649,204,646,203,645,202,643,201,640,200,638,199,638,197,637,196,639,195,642,193,646,187,647,184,647,178,645,175,641,174,637,172,632,172,632,175,633,178,631,184,634,184,631,189,628,190,628,189,626,188,626,189,625,190,624,191,625,193,626,193,626,194,627,197,627,198,624,198,621,200,614,198,611,196,605,194,608,197,607,199,611,202,608,205,604,203,598,199,595,196,590,196,588,194,590,190,594,189,595,187,599,186,604,189,609,187,612,187,613,185,606,183,603,181,598,178,596,175,601,172,603,167,606,162,610,158,609,155,606,153,608,151,610,149,610,145,608,141,606,141,602,135,598,129,593,123,586,118,579,114,574,113,571,111,569,113,566,110,559,108,554,107,552,102,549,101,548,105,549,107,543,109,540,108,534,103,529,99,528,95,532,90,537,83,541,80,544,76,547,67,546,58,542,55,536,52,532,48,526,43,524,46,525,50,522,52,517,53,515,56,513,61,508,63,504,63,505,67,500,67,500,62,497,54,496,50,496,46,499,46,501,41,502,37,505,34,508,34,511,31,512,31,515,28,517,24,517,21,517,19,517,17,518,14,519,13,521,8,521,6,518,6,513,10,507,14,506,16,503,20,503,24,501,27,502,30,500,32,498,34,498,37,495,40,493,42,492,39,491,42,491,45,493,50,492,53,494,57,492,60,493,66,491,68,489,74,488,81,486,85,483,82,477,79,474,79,471,80,473,86,472,91,468,97,468,99,465,99,462,103,460,106,460,109,459,111,457,114,452,114,453,112,451,109,449,110,449,109,447,110,445,110,444,108,441,109,435,107,435,104,432,101,425,97,420,92,416,88,411,85,411,83,408,82,404,80,402,79,400,76,401,69,401,65,399,60,399,52,397,52,394,48,396,46,391,45,390,41,388,40,383,45,381,51,379,57,377,59,374,64,373,70,372,73,368,80,366,90,364,96,364,102,363,107,356,104,352,104,346,110,348,112,347,114,341,118,337,120,336,123,332,127,323,126,315,126,307,125,298,127,293,128,287,129,285,135,282,136,279,135,274,132,267,134,262,138,258,139,254,144,251,151,248,150,245,152,243,150,240,150,241,148,240,147,242,143,244,138,247,137,247,136,251,133,251,131,251,130,251,128,253,127,253,125,254,124,254,127,255,130,256,131,258,129,258,126,257,123,258,121,259,121,259,120,263,121,267,121,270,121,273,124,277,127,280,130,282,132,282,129,281,129,282,125,284,121,287,119,291,119,294,118,296,115,297,113,299,113,299,112,297,109,296,107,294,106,292,102,290,102,289,101,288,99,289,95,288,95,286,95,283,93,283,90,281,89,278,89,276,88,276,86,274,85,271,85,268,84,266,83,262,82,261,80,261,78,256,76,248,74,243,70,241,70,240,70,237,68,234,67,229,67,228,66,227,65,226,65,225,63,222,64,221,63,217,63,216,66,216,69,215,70,214,74,213,76,214,76,214,79,214,80,214,82,213,84,212,85,211,87,209,89,206,93,205,97,201,101,199,102,196,106,195,110,195,113,192,118,190,120,187,121,186,124,186,125,185,128,183,129,181,133,178,137,176,140,173,140,174,143,174,145,175,147,175,148,173,145,172,142,171,139,170,138,168,140,166,142,162,149,164,144,167,138,171,131,172,128,174,125,178,120,177,119,178,116,183,111,184,110,186,105,185,104,186,99,187,93,189,92,192,90,195,84,196,80,199,77,206,72,209,70,211,67,213,65,215,63,217,62,216,60,214,59,216,57,217,56,218,54,221,52,223,52,228,53,233,54,238,56,240,56,242,57,245,57,246,57,249,58,251,58,254,60,256,60,256,59,255,56,255,53,254,51,253,46,250,40,247,34,243,27,239,21,233,14,228,10,220,5,216,1,210,-5,209,-7,208,-8,204,-10,203,-12,201,-13,201,-16,199,-18,198,-22,196,-23,194,-30,194,-32,197,-34,197,-35,196,-39,196,-40,196,-42,198,-46,200,-50,202,-52,202,-54,202,-59,203,-63,203,-71,204,-73,202,-77,200,-81,197,-84,193,-86,187,-88,181,-93,179,-94,176,-98,174,-99,174,-102,176,-106,177,-109,177,-111,178,-110,178,-115,177,-118,178,-119,177,-121,175,-122,171,-124,165,-127,163,-129,163,-131,165,-131,164,-134,163,-137,162,-142,161,-144,158,-146,157,-147,155,-150,153,-152,150,-156,145,-161,141,-164,137,-166,132,-168,130,-168,129,-170,126,-169,123,-170,118,-169,115,-170,113,-169,108,-171,103,-172,100,-174,98,-174,96,-172,94,-172,92,-170,92,-171,91,-169,91,-166,90,-163,91,-162,91,-158,88,-154,85,-149,82,-143,78,-139,76,-135,75,-131,74,-127,72,-119,72,-113,71,-111,69,-108,67,-104,64,-98,63,-95,59,-90,59,-87,58,-83,59,-79,61,-74,61,-72,63,-68,64,-66,67,-62,68,-60,69,-56,68,-54,67,-52,66,-49,64,-46,65,-45,66,-43,65,-38,64,-35,61,-31,62,-30,61,-29,60,-25,55,-20,50,-15,47,-11,44,-6,44,-4,45,-2,46,1,47,5,47,6,48,11,49,15,47,19,45,20,44,22,42,22,43,24,37,22,35,22,33,21,29,21,27,24,25,28,22,31,18,31,13,31,9,31,5,30,-3,27,-5,25,-10,24,-14,25,-17,25,-20,26,-23,26,-29,25,-33,24,-38,22,-39,22,-40,22,-45,24,-50,28,-54,31,-57,34,-59,34,-62,36,-65,39,-66,41,-66,45,-68,47,-70,49,-72,50,-73,51,-73,53,-74,54,-76,55,-78,57,-80,58,-82,59,-82,60,-83,61,-83,62,-84,66,-84,68,-86,72,-88,74,-86,75,-84,78,-82,81,-83,83,-81,86,-81,91,-81,95,-82,98,-81,100,-83,103,-85,105,-85,107,-85,109,-83,111,-81,113,-82,115,-80,119,-77,122,-75,123,-74,126,-74,128,-72,131,-69,133,-66,138,-63,140,-58,141,-54,144,-52,145,-48,150,-49,156,-47,160,-47,163,-43,166,-38,168,-35,171,-31,176,-30,179,-26,179,-23,177,-18,177,-13,176,-11,176,-6,179,-1,179,3,182,7,183,16,184,24,184,27,184,31,186,37,186,39,184,42,185,48,187,51,186,51,184,55,185,56,185,53,182,53,180,55,178,54,174,51,172,52,169,54,169,56,166,57,166,63,164,65,164,70,164,76,161,79,157,83,156,90,154,95,151,98,153,100,155,99,159,101,161,104,164,108,164,114,163,116,161,118,161,120,160,125,160,126,158,132,158,137,157,142,155,145,154,148,156,150,157,155,158,158,157,160,155,161,156,165,155,169,155,171,156,173,158,172,158,174,160,175,164,175,165,176,165,177,170,180,173,180,177,181,179,179,181,181,183,178,183,174,184,170,181,163,181,159,183,153,183,152,181,148,181,144,183,138,183,135,188,132,191,134,195,131,197,136,202,144,202,146,206,156,205,162,209,168,210,176,210,185,207,192,205,198,206,202,205,208,208,209,210,207,213,204,215,202,216,200,217,193,221,188,223,183,226,187,227,191,231,188,233,196,235,196,236,191,236,187,235,184,233,179,233,175,231,175,228,178,227,183,227,182,226,176,225,169,222,167,223,168,225,162,227,163,228,168,229,166,230,159,232,158,234,154,233,152,230,148,226,148,225,146,224,144,225,143,219,140,216,138,213,140,210,141,208,145,207,144,205,138,205,136,203,132,201,130,203,130,204,127,204,125,205,119,203,122,201,119,200,117,200,114,202,113,201,114,198,117,196,115,195,118,193,120,191,120,188,116,190,117,187,114,187,116,182,112,182,108,184,106,188,106,192,104,194,101,197,101,198,100,198,100,200,97,201,97,204,97,207,98,209,97,209,96,210,94,211,92,212,88,214,85,216,80,218,76,221,77,222,75,224,75,225,71,226,70,224,68,226,68,227,69,227,70,228,66,229,62,227,62,224,61,223,63,220,68,218,70,214,76,210,80,210,81,209,79,208,84,206,88,204,92,202,92,201,91,199,89,201,84,202,82,199,86,197,85,195,83,194,81,190,78,190,78,191,79,194,81,195,79,198,77,200,75,201,74,203,70,204,68,206,64,206,61,209,56,212,53,215,51,220,49,220,44,222,42,221,39,219,37,218,33,216,23,217,16,215,15,212,15,209,10,206,4,205,4,203,1,201,-1,197,1,194,-2,191,-3,188,-7,187,-11,183,-17,183,-22,183,-25,182,-27,180,-29,180,-31,182,-33,185,-37,185,-39,184,-42,185,-44,184,-44,188,-44,191,-46,192,-48,194,-47,197,-45,199,-45,201,-44,204,-44,206,-45,208,-45,209,-45,213,-47,215,-40,219,-34,218,-27,218,-22,217,-18,217,-10,217,-7,220,-6,230,-11,235,-15,238,-22,240,-23,243,-16,245,-8,243,-10,249,-5,247,7,251,8,255,13,256,17,257,19,258,24,265,30,268,35,267,36,268,40,269,41,268,44,270,43,272,43,275,41,278,40,283,41,284,43,286,47,286,49,287,53,289,53,286,51,284,52,283,55,282,53,280,52,281,48,277,50,275,50,273,55,272,55,270,60,271,63,272,68,270,71,269,74,270,82,273,88,274,93,273,93,272,98,272,99,274,106,276,105,280,105,284,108,287,113,289,117,285,121,285,122,289,122,292,120,291,117,293,117,296,123,297,129,298,135,297,140,297,146,300,140,303,131,302,122,300,114,299,111,302,107,304,108,309,105,313,108,316,112,319,124,325,127,326,126,328,120,330,111,329,106,325,107,322,99,318,89,314,86,307,89,303,94,300,89,295,84,294,82,285,79,281,73,281,70,277,65,277,63,282,59,287,55,294,52,297,42,292,35,290,28,293,27,298,25,310,30,313,43,317,53,322,62,329,74,339,82,343,96,349,107,351,115,351,123,355,132,355,141,356,156,352,150,351,156,348,161,350,169,347,183,345,201,340,205,337,206,334,200,331,192,330,170,334,166,333,174,330,175,322,181,321,185,319,186,322,183,324,186,326,198,323,202,324,199,327,210,332,215,332,220,330,223,334,218,337,221,340,217,343,231,341,234,338,228,338,228,335,232,333,239,334,241,338,251,340,269,344,272,344,267,341,274,340,277,342,287,342,294,344,300,341,305,345,300,348,303,349,318,348,324,346,343,340,346,343,341,346,341,347,335,347,336,350,334,354,333,355,343,360,346,364,350,365,363,364,364,361,359,357,362,355,364,352,363,345,368,342,366,339,356,332,362,331,364,333,370,334,371,336,375,339,372,342,375,345,369,345,368,348,372,353,366,357,374,361,373,364,376,364,378,361,376,357,382,356,380,359,388,361,398,362,407,359,403,363,403,368,411,369,423,369,434,370,430,372,436,376,442,376,451,378,465,379,466,380,479,381,483,380,495,382,504,382,505,384,510,386,522,388,530,387,524,386,535,385,536,382,541,384,555,384,567,381,571,379,569,377,564,375,551,372,547,371,553,370,561,369,565,370,568,367,570,368,578,369,594,368,595,366,616,365,616,369,627,368,635,368,643,365,645,362,642,360,649,356,656,354,661,359,669,357,678,358,687,357,691,358,699,357,696,362,702,364,748,361,752,358,765,354,785,355,795,354,799,352,799,349,805,347,811,348,820,348,830,347,839,348,848,343,854,345,850,348,852,350,868,349,879,349,893,347,-900,345],[246,206,248,203,250,203,252,201,248,201,247,197,246,195,244,194,244,192,246,188,251,187,254,184,261,184,269,185,270,186,269,190,269,195,266,196,267,200,263,200,265,204,269,203,274,205,270,208,269,211,265,209,264,206,263,209,262,210,263,212,263,214,257,216,254,220,252,221,252,223,256,223,257,226,261,227,265,226,266,231,265,234,260,234,256,235,250,233,246,232,243,229,238,228,233,223,238,218,237,215,243,209,246,206],[-478,346,-481,344,-488,345,-492,345,-499,347,-495,349,-491,351,-486,349,-483,348,-481,347,-478,346],[-900,358,900,354,895,354,894,355,-900,358],[-900,358,-899,358,-895,358,-888,356,-893,354,-900,354,-900,358],[-453,347,-453,342,-446,346,-440,343,-442,339,-437,336,-432,340,-428,344,-428,349,-421,349,-413,348,-406,346,-406,343,-410,341,-406,338,-407,336,-417,332,-424,331,-429,333,-430,330,-435,326,-437,324,-442,320,-450,320,-454,318,-454,315,-460,314,-466,310,-471,304,-473,301,-473,295,-466,294,-464,289,-461,285,-454,286,-445,284,-440,282,-437,280,-430,279,-425,277,-417,276,-411,276,-412,271,-411,266,-407,261,-400,256,-396,258,-393,263,-396,271,-399,273,-391,276,-385,279,-383,283,-383,286,-387,290,-393,294,-387,299,-389,304,-391,312,-387,313,-378,311,-373,311,-369,312,-365,311,-358,308,-357,306,-348,305,-348,301,-346,295,-342,294,-338,291,-331,294,-326,299,-323,302,-319,297,-313,291,-307,285,-309,282,-302,279,-298,276,-290,275,-287,273,-285,269,-281,268,-279,266,-278,261,-282,259,-286,257,-294,255,-300,251,-309,250,-319,251,-327,251,-332,251,-336,248,-343,245,-350,239,-356,234,-351,235,-343,241,-333,246,-325,246,-321,244,-326,240,-324,235,-322,231,-316,229,-308,229,-303,235,-302,231,-299,230,-305,226,-316,223,-321,221,-327,218,-331,218,-331,222,-322,226,-330,226,-336,226,-335,224,-340,222,-345,220,-351,218,-353,215,-354,214,-354,212,-352,209,-350,209,-351,211,-349,210,-350,208,-353,207,-356,207,-359,207,-361,206,-364,206,-369,205,-361,206,-360,205,-367,203,-370,203,-370,204,-371,202,-370,202,-371,199,-375,195,-375,196,-376,196,-378,197,-377,195,-375,194,-375,192,-377,190,-380,186,-379,190,-381,192,-382,196,-383,194,-382,190,-385,191,-382,190,-381,185,-380,184,-379,183,-379,178,-382,174,-387,173,-390,170,-393,169,-395,167,-396,166,-402,163,-404,160,-407,157,-407,154,-407,150,-405,146,-403,142,-403,140,-400,134,-400,131,-401,129,-402,126,-403,125,-406,126,-407,128,-409,129,-411,134,-414,137,-414,139,-413,143,-415,146,-419,150,-420,150,-426,148,-429,151,-432,152,-438,151,-442,152,-446,152,-448,151,-447,149,-447,147,-446,146,-447,146,-449,147,-451,146,-454,146,-458,148,-462,148,-466,149,-469,149,-473,147,-478,144,-483,142,-486,139,-487,137,-487,133,-487,131,-486,129,-488,125,-489,121,-489,115,-489,112,-488,109,-487,107,-486,103,-483,99,-481,97,-479,94,-474,93,-472,91,-468,92,-464,93,-460,94,-457,94,-454,96,-453,99,-452,104,-451,105,-448,106,-443,107,-438,107,-435,108,-434,107,-434,104,-437,101,-438,98,-437,97,-438,95,-439,91,-440,93,-441,93,-441,92,-441,90,-441,88,-441,87,-442,86,-441,85,-442,83,-443,81,-444,81,-445,79,-443,79,-441,79,-441,78,-440,79,-438,79,-437,79,-435,79,-432,79,-431,79,-430,80,-428,80,-427,79,-426,80,-425,80,-423,79,-422,79,-420,78,-419,77,-417,76,-416,75,-416,73,-416,72,-417,70,-418,68,-418,66,-417,64,-417,62,-418,62,-419,59,-418,58,-419,57,-419,56,-418,55,-417,52,-415,50,-413,48,-411,46,-411,45,-409,45,-407,44,-405,44,-403,46,-400,47,-398,48,-395,48,-395,47,-393,47,-390,46,-389,45,-387,43,-384,43,-380,47,-378,47,-378,49,-377,53,-375,55,-371,56,-371,57,-367,56,-363,59,-361,60,-359,62,-357,62,-356,61,-357,59,-357,58,-360,57,-358,55,-358,52,-360,49,-358,45,-356,46,-355,49,-357,51,-357,55,-351,57,-351,59,-350,61,-348,57,-344,57,-341,54,-341,53,-336,53,-331,53,-328,51,-324,50,-322,52,-322,53,-315,54,-309,54,-314,52,-312,50,-308,49,-304,47,-303,43,-301,43,-299,42,-295,40,-292,37,-292,34,-290,34,-288,32,-286,30,-280,29,-279,30,-275,30,-270,29,-268,28,-264,27,-259,23,-258,21,-257,21,-255,18,-253,10,-250,9,-250,5,-253,1,-252,0,-243,-1,-243,-6,-239,-3,-233,-5,-225,-8,-222,-11,-223,-13,-217,-12,-207,-15,-200,-14,-193,-19,-186,-24,-182,-26,-178,-26,-176,-27,-174,-34,-174,-37,-176,-45,-178,-48,-185,-55,-188,-61,-192,-65,-193,-65,-195,-69,-194,-78,-196,-86,-196,-89,-198,-91,-199,-98,-204,-105,-205,-110,-209,-112,-210,-115,-215,-115,-223,-117,-227,-119,-232,-120,-238,-124,-242,-129,-243,-133,-242,-136,-243,-141,-244,-143,-248,-146,-253,-155,-258,-159,-261,-161,-264,-166,-267,-169,-269,-172,-275,-175,-278,-174,-281,-174,-286,-172,-289,-172,-292,-170,-292,-172,-286,-176,-287,-180,-284,-182,-284,-185,-289,-191,-296,-194,-306,-195,-312,-194,-311,-197,-312,-201,-311,-203,-314,-205,-319,-206,-324,-204,-326,-205,-325,-210,-322,-212,-319,-210,-317,-213,-322,-214,-326,-217,-327,-223,-328,-225,-333,-225,-336,-228,-338,-232,-333,-235,-328,-236,-330,-241,-336,-243,-339,-249,-344,-251,-346,-254,-344,-259,-341,-262,-343,-261,-347,-261,-350,-263,-354,-264,-355,-269,-357,-269,-363,-268,-369,-264,-375,-261,-376,-258,-375,-255,-377,-252,-378,-243,-376,-239,-371,-235,-378,-233,-373,-229,-372,-221,-366,-222,-364,-212,-367,-211,-369,-217,-372,-216,-370,-209,-368,-200,-366,-196,-368,-191,-368,-186,-366,-186,-363,-178,-359,-170,-357,-162,-358,-155,-357,-150,-357,-144,-355,-138,-354,-129,-352,-118,-350,-107,-351,-99,-352,-92,-357,-89,-357,-87,-367,-82,-376,-76,-380,-73,-382,-69,-381,-68,-386,-61,-390,-52,-395,-42,-397,-40,-399,-36,-403,-33,-406,-31,-405,-28,-407,-24,-405,-20,-402,-17,-399,-13,-400,-11,-402,-13,-405,-11,-404,-10,-405,-5,-403,-5,-402,-1,-400,2,-400,4,-398,5,-394,7,-395,8,-393,9,-393,11,-392,13,-390,13,-388,17,-386,19,-387,20,-387,23,-388,28,-387,29,-387,33,-389,36,-391,38,-392,40,-391,42,-392,42,-393,44,-396,45,-398,45,-399,43,-401,42,-402,41,-402,40,-400,38,-401,37,-402,36,-404,36,-405,39,-406,38,-408,39,-409,41,-411,41,-412,41,-414,41,-414,40,-415,41,-418,42,-419,43,-418,44,-418,45,-420,46,-422,47,-423,48,-424,50,-425,50,-425,49,-426,48,-427,49,-428,50,-429,51,-429,52,-428,54,-430,54,-429,55,-430,57,-433,59,-434,61,-436,62,-438,65,-437,65,-437,66,-439,67,-440,66,-442,66,-444,66,-446,67,-449,68,-450,69,-453,70,-456,70,-458,71,-461,73,-467,78,-469,80,-473,81,-476,81,-480,79,-483,78,-486,80,-490,81,-495,83,-498,84,-504,86,-508,88,-510,90,-512,90,-517,91,-520,94,-525,97,-527,100,-529,102,-527,103,-528,104,-526,105,-526,107,-528,109,-528,111,-530,114,-535,119,-540,123,-542,126,-546,128,-547,129,-546,132,-549,133,-552,136,-553,139,-556,140,-559,142,-561,145,-561,146,-564,150,-566,154,-566,156,-569,158,-571,158,-574,159,-575,157,-574,155,-573,151,-572,149,-568,145,-567,144,-566,144,-566,142,-565,142,-564,139,-562,138,-561,136,-558,133,-556,129,-555,126,-554,124,-553,121,-551,121,-549,119,-547,117,-547,116,-549,114,-550,114,-551,117,-555,120,-558,122,-561,124,-561,127,-562,130,-564,132,-567,134,-568,133,-569,135,-572,136,-575,139,-573,139,-571,141,-571,143,-575,146,-578,148,-579,151,-581,154,-584,158,-586,163,-586,165,-590,168,-592,169,-593,170,-595,170,-597,172,-602,172,-603,173,-604,176,-609,181,-613,188,-613,189,-615,191,-619,195,-619,199,-622,202,-621,206,-621,210,-623,214,-621,219,-620,228,-620,234,-622,239,-623,241,-623,242,-616,240,-613,235,-612,237,-613,241,-614,245,-615,245,-625,250,-628,252,-637,254,-640,259,-639,262,-646,264,-647,268,-653,271,-653,274,-655,276,-660,277,-661,282,-668,286,-670,291,-675,291,-683,291,-689,293,-699,298,-704,299,-713,300,-720,300,-730,302,-736,304,-741,303,-740,300,-743,300,-749,299,-753,297,-759,296,-759,299,-757,304,-752,305,-753,306,-759,304,-763,300,-770,297,-766,294,-771,291,-777,289,-782,287,-783,285,-791,282,-792,280,-798,278,-801,278,-806,277,-811,275,-815,273,-824,272,-825,273,-819,275,-814,277,-809,279,-803,280,-800,282,-793,285,-792,286,-789,288,-788,292,-785,295,-791,293,-793,294,-795,292,-799,295,-800,293,-802,295,-807,293,-810,293,-810,296,-809,298,-813,300,-819,299,-823,301,-827,303,-827,305,-831,307,-829,310,-825,313,-823,316,-819,316,-815,315,-811,318,-808,317,-804,319,-805,321,-808,322,-804,324,-807,324,-812,323,-814,322,-818,323,-825,322,-832,323,-834,325,-841,328,-834,330,-822,333,-818,333,-819,330,-808,331,-812,334,-819,336,-822,338,-827,340,-834,342,-831,344,-822,345,-816,347,-815,349,-810,352,-805,352,-795,354,-791,354,-783,357,-775,356,-772,353,-769,354,-761,354,-761,353,-754,352,-749,353,-738,351,-728,351,-725,350,-718,351,-710,349,-705,349,-696,347,-688,345,-683,344,-678,347,-672,348,-665,348,-657,350,-649,351,-646,349,-642,350,-641,352,-637,352,-629,347,-622,351,-621,347,-615,348,-613,349,-607,349,-600,347,-588,345,-581,344,-576,345,-569,342,-577,340,-567,338,-554,339,-550,340,-544,337,-539,339,-544,342,-541,343,-535,343,-531,344,-527,343,-522,340,-516,340,-507,338,-500,339,-492,339,-493,342,-488,343,-481,341,-481,336,-477,340,-473,340,-471,345,-477,348,-482,350,-482,356,-476,360,-469,359,-464,357,-458,351,-462,349,-453,347],[-571,366,-573,363,-562,365,-555,362,-550,365,-545,363,-541,358,-538,360,-542,365,-538,366,-533,365,-527,363,-524,358,-522,355,-514,352,-505,350,-505,348,-514,348,-510,346,-512,344,-521,345,-530,346,-536,346,-545,344,-560,343,-567,343,-569,345,-576,346,-581,346,-587,350,-583,350,-576,351,-569,351,-562,352,-572,353,-582,353,-590,353,-592,355,-581,357,-588,356,-597,358,-593,362,-589,364,-576,367,-571,366],[-523,367,-527,364,-535,367,-533,368,-526,368,-523,367],[-382,366,-381,364,-387,364,-392,364,-397,364,-399,364,-404,367,-404,368,-402,369,-390,368,-382,366],[-433,366,-429,363,-424,367,-412,369,-403,364,-404,360,-394,362,-389,364,-378,361,-371,359,-370,357,-361,358,-356,355,-344,353,-340,351,-335,346,-344,344,-332,340,-324,339,-317,335,-309,334,-311,331,-320,325,-326,327,-334,332,-340,331,-341,328,-335,326,-329,323,-327,322,-323,317,-325,313,-331,315,-344,319,-337,314,-332,311,-331,310,-344,312,-355,315,-361,317,-359,318,-367,321,-374,323,-374,322,-389,321,-393,323,-389,327,-380,327,-370,327,-371,329,-370,332,-363,336,-365,339,-367,340,-374,343,-384,344,-381,346,-386,349,-391,349,-395,351,-397,349,-407,349,-425,350,-435,351,-443,352,-448,354,-442,356,-449,356,-451,361,-447,366,-442,368,-429,369,-433,366],[-502,369,-496,368,-487,369,-486,367,-490,365,-483,363,-484,358,-492,356,-497,357,-500,359,-512,363,-512,364,-502,364,-508,367,-502,369],[718,366,710,366,700,367,699,367,704,369,710,369,717,367,718,366],[-466,364,-471,360,-477,360,-480,365,-480,367,-477,369,-473,371,-462,371,-453,369,-460,365,-466,364],[-602,357,-615,355,-618,357,-630,359,-628,361,-624,365,-620,368,-625,371,-608,372,-601,371,-588,371,-583,369,-578,367,-584,366,-596,363,-602,359,-602,357],[754,375,748,373,740,374,731,376,732,377,741,377,754,375],[-468,375,-471,373,-478,373,-484,375,-481,377,-474,378,-470,376,-468,375],[725,378,721,374,703,374,695,373,685,376,688,380,694,381,707,380,725,378],[-492,384,-489,381,-489,379,-491,375,-499,374,-504,375,-504,378,-513,378,-513,382,-507,382,-500,383,-493,383,-492,384],[-541,381,-539,379,-535,380,-529,380,-529,377,-532,375,-548,374,-561,372,-569,372,-569,374,-559,376,-582,375,-589,376,-582,381,-577,382,-563,381,-554,378,-545,377,-552,382,-548,384,-543,383,-541,381],[288,354,285,353,268,354,267,356,258,357,257,360,262,361,262,364,272,368,268,369,280,373,278,375,289,378,306,381,323,382,331,384,341,385,344,383,341,381,323,379,308,376,292,372,285,367,277,362,278,358,288,354],[-473,385,-468,384,-458,384,-454,382,-455,380,-449,379,-446,378,-439,378,-432,377,-424,378,-414,379,-406,379,-400,377,-399,375,-402,373,-410,372,-416,373,-430,372,-441,372,-449,373,-462,374,-464,377,-464,379,-469,382,-480,382,-486,384,-484,386,-473,385],[-581,388,-582,384,-586,383,-590,382,-600,380,-607,379,-614,381,-606,384,-596,388,-588,387,-581,388],[-469,388,-471,387,-481,388,-482,389,-472,389,-469,388],[-551,388,-560,387,-568,389,-564,390,-556,391,-549,390,-551,388],[124,389,112,387,104,388,107,390,104,391,114,392,116,390,124,389],[-548,393,-554,392,-563,392,-563,393,-557,394,-555,394,-548,393],[-479,390,-487,389,-491,390,-493,392,-493,394,-487,394,-484,394,-478,392,-479,390],[-500,392,-498,390,-507,390,-515,392,-526,392,-521,393,-527,395,-527,397,-518,396,-504,394,-500,392],[525,392,497,390,506,396,510,397,514,396,527,394,525,392],[91,399,108,395,95,393,92,389,88,388,86,384,80,384,69,387,73,389,66,390,56,394,52,398,66,400,69,398,76,398,78,400,85,400,91,399],[127,402,137,400,130,398,115,397,100,398,99,399,92,399,87,402,102,403,110,402,115,403,127,402],[256,403,249,402,244,402,244,401,238,400,233,401,235,403,224,403,234,404,242,404,243,403,245,404,250,405,258,404,256,403],[500,394,489,394,475,395,467,397,463,401,456,402,469,405,480,406,489,404,501,399,500,394],[-435,398,-429,397,-436,395,-445,391,-454,391,-464,392,-470,394,-470,396,-466,397,-475,397,-480,399,-484,401,-480,403,-477,405,-471,405,-474,406,-462,406,-456,404,-447,403,-439,402,-435,398],[-342,416,-329,415,-318,415,-309,413,-309,412,-322,410,-334,409,-338,408,-327,408,-339,404,-347,403,-356,399,-366,398,-369,397,-385,397,-378,396,-381,395,-377,393,-382,391,-389,390,-392,388,-399,386,-398,385,-390,385,-389,384,-403,381,-416,382,-431,381,-438,382,-447,382,-448,385,-439,386,-441,390,-438,390,-425,388,-432,391,-440,392,-436,394,-427,395,-425,397,-433,399,-435,401,-421,401,-417,400,-409,402,-420,403,-438,403,-447,404,-451,406,-457,408,-458,409,-450,410,-445,411,-435,411,-427,413,-421,413,-416,412,-412,414,-405,415,-397,416,-381,416,-379,415,-364,416,-353,416,-342,416],[-135,418,-104,414,-113,412,-133,411,-160,411,-157,410,-139,411,-124,409,-115,410,-110,409,-116,406,-103,408,-79,410,-64,409,-61,406,-81,403,-84,402,-100,401,-89,401,-94,397,-99,394,-98,388,-92,385,-100,385,-108,383,-99,380,-98,376,-103,376,-97,371,-108,371,-102,369,-104,367,-111,367,-118,367,-112,363,-112,361,-121,363,-124,362,-117,360,-111,357,-109,353,-118,352,-122,354,-128,357,-126,354,-132,351,-119,351,-112,351,-125,346,-139,342,-153,341,-159,341,-164,339,-171,333,-182,330,-185,330,-192,328,-199,327,-203,324,-203,321,-206,317,-214,313,-212,310,-214,305,-217,300,-224,300,-231,304,-241,304,-246,307,-250,312,-258,318,-261,321,-261,326,-268,331,-267,334,-270,336,-265,342,-257,344,-255,346,-254,350,-260,348,-263,347,-267,346,-273,348,-274,351,-272,354,-267,354,-257,353,-266,356,-270,358,-275,357,-279,358,-274,363,-277,365,-281,368,-287,374,-293,375,-293,378,-306,381,-317,381,-330,381,-343,380,-348,382,-357,385,-344,387,-334,387,-355,388,-366,390,-366,392,-347,395,-329,397,-327,399,-340,401,-336,403,-318,406,-311,407,-313,409,-301,410,-286,411,-271,411,-265,409,-252,412,-240,410,-233,410,-223,408,-234,411,-234,413,-217,416,-199,416,-193,418,-175,418,-135,418]];
+const CITIES=[["洛杉矶",34.05,-118.24,"America/Los_Angeles"],["纽约",40.71,-74.0,"America/New_York"],["里约",-22.9,-43.2,"America/Sao_Paulo"],["伦敦",51.5,-0.13,"Europe/London"],["雷克雅未克",64.15,-21.94,"Atlantic/Reykjavik"],["北京",39.9,116.4,"Asia/Shanghai"],["悉尼",-33.87,151.21,"Australia/Sydney"]];
+const TZ=[["洛杉矶",34.05,-118.24,"America/Los_Angeles"],["旧金山",37.77,-122.42,"America/Los_Angeles"],["西雅图",47.61,-122.33,"America/Los_Angeles"],["温哥华",49.28,-123.12,"America/Vancouver"],["拉斯维加斯",36.17,-115.14,"America/Los_Angeles"],["凤凰城",33.45,-112.07,"America/Phoenix"],["丹佛",39.74,-104.99,"America/Denver"],["盐湖城",40.76,-111.89,"America/Denver"],["卡尔加里",51.05,-114.07,"America/Edmonton"],["达拉斯",32.78,-96.8,"America/Chicago"],["休斯顿",29.76,-95.37,"America/Chicago"],["芝加哥",41.88,-87.63,"America/Chicago"],["明尼阿波利斯",44.98,-93.27,"America/Chicago"],["温尼伯",49.9,-97.14,"America/Winnipeg"],["纽约",40.71,-74,"America/New_York"],["华盛顿",38.9,-77.04,"America/New_York"],["波士顿",42.36,-71.06,"America/New_York"],["亚特兰大",33.75,-84.39,"America/New_York"],["迈阿密",25.76,-80.19,"America/New_York"],["多伦多",43.65,-79.38,"America/Toronto"],["蒙特利尔",45.5,-73.57,"America/Toronto"],["哈利法克斯",44.65,-63.57,"America/Halifax"],["圣约翰斯",47.56,-52.71,"America/St_Johns"],["安克雷奇",61.22,-149.9,"America/Anchorage"],["费尔班克斯",64.84,-147.72,"America/Anchorage"],["耶洛奈夫",62.45,-114.37,"America/Edmonton"],["伊卡卢伊特",63.75,-68.52,"America/Iqaluit"],["檀香山",21.31,-157.86,"Pacific/Honolulu"],["墨西哥城",19.43,-99.13,"America/Mexico_City"],["蒂华纳",32.51,-117.04,"America/Tijuana"],["蒙特雷",25.69,-100.32,"America/Monterrey"],["坎昆",21.16,-86.85,"America/Cancun"],["哈瓦那",23.11,-82.37,"America/Havana"],["危地马拉城",14.63,-90.51,"America/Guatemala"],["巴拿马城",8.98,-79.52,"America/Panama"],["圣多明各",18.49,-69.93,"America/Santo_Domingo"],["努克",64.18,-51.69,"America/Nuuk"],["波哥大",4.71,-74.07,"America/Bogota"],["加拉加斯",10.48,-66.9,"America/Caracas"],["基多",-0.18,-78.47,"America/Guayaquil"],["利马",-12.05,-77.04,"America/Lima"],["拉巴斯",-16.5,-68.15,"America/La_Paz"],["圣地亚哥",-33.45,-70.67,"America/Santiago"],["布宜诺斯艾利斯",-34.6,-58.38,"America/Argentina/Buenos_Aires"],["门多萨",-32.89,-68.84,"America/Argentina/Mendoza"],["蒙得维的亚",-34.9,-56.16,"America/Montevideo"],["亚松森",-25.26,-57.58,"America/Asuncion"],["圣保罗",-23.55,-46.63,"America/Sao_Paulo"],["里约",-22.9,-43.2,"America/Sao_Paulo"],["巴西利亚",-15.79,-47.88,"America/Sao_Paulo"],["马瑙斯",-3.12,-60.02,"America/Manaus"],["累西腓",-8.05,-34.88,"America/Recife"],["乌斯怀亚",-54.8,-68.3,"America/Argentina/Ushuaia"],["伦敦",51.5,-0.13,"Europe/London"],["爱丁堡",55.95,-3.19,"Europe/London"],["都柏林",53.35,-6.26,"Europe/Dublin"],["雷克雅未克",64.15,-21.94,"Atlantic/Reykjavik"],["里斯本",38.72,-9.14,"Europe/Lisbon"],["马德里",40.42,-3.7,"Europe/Madrid"],["巴塞罗那",41.39,2.17,"Europe/Madrid"],["巴黎",48.86,2.35,"Europe/Paris"],["布鲁塞尔",50.85,4.35,"Europe/Brussels"],["阿姆斯特丹",52.37,4.9,"Europe/Amsterdam"],["柏林",52.52,13.4,"Europe/Berlin"],["慕尼黑",48.14,11.58,"Europe/Berlin"],["苏黎世",47.38,8.54,"Europe/Zurich"],["罗马",41.9,12.5,"Europe/Rome"],["维也纳",48.21,16.37,"Europe/Vienna"],["布拉格",50.08,14.44,"Europe/Prague"],["华沙",52.23,21.01,"Europe/Warsaw"],["布达佩斯",47.5,19.04,"Europe/Budapest"],["贝尔格莱德",44.79,20.45,"Europe/Belgrade"],["哥本哈根",55.68,12.57,"Europe/Copenhagen"],["奥斯陆",59.91,10.75,"Europe/Oslo"],["斯德哥尔摩",59.33,18.07,"Europe/Stockholm"],["赫尔辛基",60.17,24.94,"Europe/Helsinki"],["特罗姆瑟",69.65,18.96,"Europe/Oslo"],["雅典",37.98,23.73,"Europe/Athens"],["布加勒斯特",44.43,26.1,"Europe/Bucharest"],["基辅",50.45,30.52,"Europe/Kiev"],["明斯克",53.9,27.57,"Europe/Minsk"],["伊斯坦布尔",41.01,28.98,"Europe/Istanbul"],["安卡拉",39.93,32.86,"Europe/Istanbul"],["莫斯科",55.76,37.62,"Europe/Moscow"],["圣彼得堡",59.93,30.36,"Europe/Moscow"],["摩尔曼斯克",68.97,33.08,"Europe/Moscow"],["萨马拉",53.2,50.15,"Europe/Samara"],["开罗",30.04,31.24,"Africa/Cairo"],["卡萨布兰卡",33.57,-7.59,"Africa/Casablanca"],["阿尔及尔",36.75,3.06,"Africa/Algiers"],["突尼斯",36.81,10.18,"Africa/Tunis"],["的黎波里",32.89,13.19,"Africa/Tripoli"],["拉各斯",6.52,3.38,"Africa/Lagos"],["阿布贾",9.08,7.4,"Africa/Lagos"],["阿克拉",5.6,-0.19,"Africa/Accra"],["达喀尔",14.72,-17.47,"Africa/Dakar"],["巴马科",12.64,-8,"Africa/Bamako"],["尼亚美",13.51,2.11,"Africa/Niamey"],["恩贾梅纳",12.13,15.06,"Africa/Ndjamena"],["喀土穆",15.5,32.56,"Africa/Khartoum"],["亚的斯亚贝巴",9.03,38.74,"Africa/Addis_Ababa"],["内罗毕",-1.29,36.82,"Africa/Nairobi"],["达累斯萨拉姆",-6.79,39.21,"Africa/Dar_es_Salaam"],["金沙萨",-4.44,15.27,"Africa/Kinshasa"],["罗安达",-8.84,13.23,"Africa/Luanda"],["卢萨卡",-15.39,28.32,"Africa/Lusaka"],["温得和克",-22.56,17.08,"Africa/Windhoek"],["约翰内斯堡",-26.2,28.05,"Africa/Johannesburg"],["开普敦",-33.92,18.42,"Africa/Johannesburg"],["安塔那那利佛",-18.88,47.51,"Indian/Antananarivo"],["利雅得",24.71,46.68,"Asia/Riyadh"],["吉达",21.49,39.19,"Asia/Riyadh"],["迪拜",25.2,55.27,"Asia/Dubai"],["马斯喀特",23.59,58.41,"Asia/Muscat"],["德黑兰",35.69,51.39,"Asia/Tehran"],["巴格达",33.31,44.36,"Asia/Baghdad"],["特拉维夫",32.09,34.78,"Asia/Jerusalem"],["巴库",40.41,49.87,"Asia/Baku"],["喀布尔",34.56,69.21,"Asia/Kabul"],["卡拉奇",24.86,67,"Asia/Karachi"],["新德里",28.61,77.21,"Asia/Kolkata"],["孟买",19.08,72.88,"Asia/Kolkata"],["班加罗尔",12.97,77.59,"Asia/Kolkata"],["加尔各答",22.57,88.36,"Asia/Kolkata"],["加德满都",27.72,85.32,"Asia/Kathmandu"],["达卡",23.81,90.41,"Asia/Dhaka"],["科伦坡",6.93,79.86,"Asia/Colombo"],["塔什干",41.3,69.24,"Asia/Tashkent"],["阿拉木图",43.24,76.89,"Asia/Almaty"],["乌鲁木齐",43.83,87.62,"Asia/Shanghai"],["喀什",39.47,75.99,"Asia/Shanghai"],["拉萨",29.65,91.17,"Asia/Shanghai"],["西宁",36.62,101.78,"Asia/Shanghai"],["成都",30.57,104.07,"Asia/Shanghai"],["重庆",29.56,106.55,"Asia/Shanghai"],["昆明",25.04,102.71,"Asia/Shanghai"],["西安",34.34,108.94,"Asia/Shanghai"],["北京",39.9,116.4,"Asia/Shanghai"],["上海",31.23,121.47,"Asia/Shanghai"],["武汉",30.59,114.31,"Asia/Shanghai"],["广州",23.13,113.26,"Asia/Shanghai"],["深圳",22.54,114.06,"Asia/Shanghai"],["香港",22.32,114.17,"Asia/Hong_Kong"],["台北",25.03,121.57,"Asia/Taipei"],["哈尔滨",45.8,126.53,"Asia/Shanghai"],["呼和浩特",40.84,111.75,"Asia/Shanghai"],["乌兰巴托",47.89,106.91,"Asia/Ulaanbaatar"],["首尔",37.57,126.98,"Asia/Seoul"],["平壤",39.04,125.76,"Asia/Pyongyang"],["东京",35.68,139.69,"Asia/Tokyo"],["大阪",34.69,135.5,"Asia/Tokyo"],["札幌",43.06,141.35,"Asia/Tokyo"],["曼谷",13.76,100.5,"Asia/Bangkok"],["河内",21.03,105.85,"Asia/Ho_Chi_Minh"],["胡志明市",10.82,106.63,"Asia/Ho_Chi_Minh"],["仰光",16.84,96.17,"Asia/Yangon"],["金边",11.56,104.92,"Asia/Phnom_Penh"],["吉隆坡",3.14,101.69,"Asia/Kuala_Lumpur"],["新加坡",1.35,103.82,"Asia/Singapore"],["雅加达",-6.21,106.85,"Asia/Jakarta"],["巴厘岛",-8.65,115.22,"Asia/Makassar"],["马尼拉",14.6,120.98,"Asia/Manila"],["查亚普拉",-2.53,140.72,"Asia/Jayapura"],["新西伯利亚",55.01,82.93,"Asia/Novosibirsk"],["鄂木斯克",54.99,73.37,"Asia/Omsk"],["叶卡捷琳堡",56.84,60.6,"Asia/Yekaterinburg"],["克拉斯诺亚尔斯克",56.01,92.89,"Asia/Krasnoyarsk"],["诺里尔斯克",69.35,88.2,"Asia/Krasnoyarsk"],["伊尔库茨克",52.29,104.3,"Asia/Irkutsk"],["雅库茨克",62.03,129.73,"Asia/Yakutsk"],["符拉迪沃斯托克",43.12,131.89,"Asia/Vladivostok"],["马加丹",59.56,150.8,"Asia/Magadan"],["堪察加",53.04,158.65,"Asia/Kamchatka"],["阿纳德尔",64.73,177.51,"Asia/Anadyr"],["悉尼",-33.87,151.21,"Australia/Sydney"],["墨尔本",-37.81,144.96,"Australia/Melbourne"],["布里斯班",-27.47,153.03,"Australia/Brisbane"],["阿德莱德",-34.93,138.6,"Australia/Adelaide"],["达尔文",-12.46,130.84,"Australia/Darwin"],["珀斯",-31.95,115.86,"Australia/Perth"],["爱丽丝泉",-23.7,133.88,"Australia/Darwin"],["霍巴特",-42.88,147.33,"Australia/Hobart"],["奥克兰",-36.85,174.76,"Pacific/Auckland"],["惠灵顿",-41.29,174.78,"Pacific/Auckland"],["苏瓦",-18.14,178.44,"Pacific/Fiji"],["莫尔兹比港",-9.44,147.18,"Pacific/Port_Moresby"],["努美阿",-22.27,166.46,"Pacific/Noumea"],["帕皮提",-17.53,-149.57,"Pacific/Tahiti"],["关岛",13.44,144.79,"Pacific/Guam"]];
+const RATES=[["实时",1],["1小时/秒",3600],["3小时/秒",10800],["6小时/秒",21600],["1天/秒",86400]];
+const SEASONS=[["春分",2,20],["夏至",5,21],["秋分",8,22],["冬至",11,21]];
+const $=id=>document.getElementById(id);
+const status=$('status');
+const pad=n=>String(n).padStart(2,'0');
+const D2R=Math.PI/180;
+
+if(!window.THREE){status.textContent='3D 库没有加载成功，请刷新重试。';}
+else if(!(()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return false}})()){status.textContent='这个浏览器不支持 WebGL，无法显示 3D 地球。';}
+else start();
+
+function start(){
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,1,.1,200);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.07;controls.enablePan=false;
+controls.minDistance=1.6;controls.maxDistance=9;controls.rotateSpeed=.5;controls.zoomSpeed=.7;
+const Y=new THREE.Vector3(0,1,0);
+
+// sun comes from a fixed horizontal direction; its height follows the season
+const SH=new THREE.Vector3(1,0,.3).normalize();
+const sun=new THREE.Vector3().copy(SH);
+scene.add(new THREE.AmbientLight(0x223044,.1));
+const dl=new THREE.DirectionalLight(0xffffff,1.15);scene.add(dl);
+
+const vo={x:0,y:0,tx:0,ty:0};
+const bcl=document.body.classList;
+function targets(){const wide=innerWidth>860,noC=bcl.contains('noCtl'),noS=bcl.contains('noSide');
+ vo.tx=wide&&!noS?150:0;vo.ty=wide?(noC?0:20):(noC?(noS?0:40):90);}
+function applyVO(){camera.setViewOffset(innerWidth,innerHeight,vo.x,vo.y,innerWidth,innerHeight);camera.updateProjectionMatrix();}
+function vars(){const ch=$('ctl').offsetHeight;document.documentElement.style.setProperty('--ctlh',ch+'px');
+ document.documentElement.style.setProperty('--dock',(bcl.contains('noCtl')?62:ch+28)+'px');}
+function resize(){
+ renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;targets();vo.x=vo.tx;vo.y=vo.ty;applyVO();vars();}
+// collapsible panels, remembered per browser
+function panel(btn,cls,key){
+ const b=$(btn);const set=hide=>{bcl.toggle(cls,hide);b.setAttribute('aria-expanded',!hide);b.title=hide?'展开':'收起';try{localStorage.setItem(key,hide?'1':'0');}catch(e){}targets();vars();};
+ let saved=null;try{saved=localStorage.getItem(key);}catch(e){}
+ if(saved==='1')set(true);else b.title='收起';
+ b.onclick=()=>set(!bcl.contains(cls));}
+panel('sideBtn','noSide','earth.noSide');panel('ctlBtn','noCtl','earth.noCtl');panel('hdBtn','noHd','earth.noHd');
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='h'||e.key==='H'){const hide=!(bcl.contains('noSide')&&bcl.contains('noCtl')&&bcl.contains('noHd'));[['sideBtn','noSide'],['ctlBtn','noCtl'],['hdBtn','noHd']].forEach(([b,c])=>{if(bcl.contains(c)!==hide)$(b).click();});}});
+addEventListener('resize',resize);resize();
+new ResizeObserver(resize).observe($('ctl'));
+{const d=innerWidth<innerHeight?5.6:3.7;camera.position.copy(SH).applyAxisAngle(Y,-1.35).multiplyScalar(d);camera.position.y=.9;}
+
+// stars
+{const n=2500,p=new Float32Array(n*3),c=new Float32Array(n*3);
+ for(let i=0;i<n;i++){const u=Math.random()*2-1,a=Math.random()*Math.PI*2,r=Math.sqrt(1-u*u),R=60+Math.random()*40;
+  p.set([Math.cos(a)*r*R,u*R,Math.sin(a)*r*R],i*3);const t=Math.random();c.set(t<.15?[1,.85,.7]:t<.3?[.75,.85,1]:[1,1,1],i*3);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));
+ scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:.22,vertexColors:true,transparent:true,opacity:.85})));}
+
+const earth=new THREE.Group();scene.add(earth);
+const uni={topoMap:{value:null},topoOK:{value:0},landOK:{value:0},landMap:{value:null},dayMap:{value:null},nightMap:{value:null},sunDir:{value:sun},term:{value:1},ready:{value:0},lights:{value:0},expo:{value:1/.142},dayAll:{value:0},glint:{value:1}};
+const earthMat=new THREE.ShaderMaterial({uniforms:uni,
+vertexShader:`uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;
+varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
+float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
+void main(){vUv=uv;vLoc=position;vec3 pos=position;if(uDry>.5&&reliefOK>.5)pos*=1.+relH(uv)*uExag/6371000.;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(pos,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+fragmentShader:`uniform sampler2D topoMap;uniform float topoOK;uniform float landOK;uniform sampler2D landMap;uniform sampler2D dayMap;uniform sampler2D nightMap;uniform vec3 sunDir;uniform float term;uniform float ready;uniform float lights;uniform float expo;uniform float dayAll;uniform float glint;uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;uniform float uCut;
+varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
+float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
+vec3 floorCol(float d){vec3 c=mix(vec3(.72,.64,.5),vec3(.62,.54,.44),smoothstep(0.,1500.,d));c=mix(c,vec3(.53,.47,.41),smoothstep(1500.,4000.,d));
+ c=mix(c,vec3(.41,.37,.35),smoothstep(4000.,6000.,d));return mix(c,vec3(.2,.17,.23),smoothstep(6000.,8000.,d));}
+void main(){
+ if(uCut>.5&&vLoc.x>0.&&vLoc.y>0.&&vLoc.z>0.)discard;
+ bool dry=uDry>.5&&reliefOK>.5;
+ vec3 N=normalize(vN);vec3 V=normalize(cameraPosition-vP);
+ vec3 day=ready>.5?texture2D(dayMap,vUv).rgb:vec3(.06,.2,.4);
+ float ocean=landOK>.5?(1.-texture2D(landMap,vUv).r)*(1.-smoothstep(.93,.97,abs(vUv.y-.5)*2.)):1.;
+ ocean*=ready>.5?smoothstep(.0,.06,day.b-max(day.r,day.g)*.92):1.;
+ float d=dot(N,sunDir);
+ float lit=mix(smoothstep(-.06,.25,d)*max(d+.06,0.)/1.06,.82,dayAll);
+ vec3 col=day*(.04+lit*1.12);
+ if(topoOK>.5&&!dry){vec2 tx=vec2(1./2048.,1./1024.);
+  float he=texture2D(topoMap,vUv+vec2(tx.x,0.)).r-texture2D(topoMap,vUv-vec2(tx.x,0.)).r;
+  float hn=texture2D(topoMap,vUv+vec2(0.,tx.y)).r-texture2D(topoMap,vUv-vec2(0.,tx.y)).r;
+  vec3 E=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-5,0.,0.));vec3 Nn=cross(N,E);
+  vec3 Nr=normalize(N-(E*he+Nn*hn)*4.);
+  float rel=clamp(1.+(dot(Nr,sunDir)-d)*2.,.72,1.3);
+  col*=mix(1.,rel,smoothstep(-.05,.2,d)*(1.-dayAll*.4));}
+ if(dry){float h=relH(vUv);vec2 tx=vec2(1./4096.,1./2048.);
+  float he=relH(vUv+vec2(tx.x,0.))-relH(vUv-vec2(tx.x,0.)),hn=relH(vUv+vec2(0.,tx.y))-relH(vUv-vec2(0.,tx.y));
+  float cl=max(cos((vUv.y-.5)*3.14159),.15);
+  vec3 E=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-5,0.,0.));vec3 Nn=cross(N,E);
+  vec3 Nr=normalize(N-(E*he/cl+Nn*hn)*uExag/19600.);
+  vec3 Lh=normalize(normalize(cameraPosition)+vec3(-.35,.75,.25));
+  float sh=clamp(1.+(dot(Nr,Lh)-dot(N,Lh))*2.3,.35,1.38);
+  bool wet=day.b>max(day.r,day.g)*1.04+.015;
+  vec3 base=(h<-5.||wet)?floorCol(max(-h,30.)):day;
+  col=base*(.04+lit*1.12)*sh;ocean=0.;}
+ vec3 H=normalize(sunDir+V);
+ col+=pow(max(dot(N,H),0.),55.)*ocean*.75*smoothstep(-.05,.15,d)*vec3(1.,.93,.8)*glint;
+ col+=exp(-d*d*70.)*vec3(.5,.18,.04)*.22*(1.-dayAll);
+ vec3 nl=vec3(0.);
+ if(lights>1.5){float L=texture2D(nightMap,vUv).r*expo;float v=pow(clamp(1.-exp(-L*2.2),0.,1.),.9);nl=vec3(v,pow(v,1.15)*.8,pow(v,1.6)*.52);}
+ else if(lights>.5)nl=min(texture2D(nightMap,vUv).rgb*expo*.142,vec3(1.));
+ col+=(nl*nl*1.45+nl*.32)*(1.-smoothstep(-.14,.06,d))*(1.-dayAll);
+ float fw=fwidth(d)*1.5+.002;
+ col=mix(col,vec3(1.,.78,.42),(1.-smoothstep(0.,fw,abs(d)))*term*.85*(1.-dayAll));
+ float fr=pow(1.-max(dot(N,V),0.),3.);
+ col=mix(col,vec3(.35,.6,1.),fr*.55*clamp(d+.35,0.,1.));
+ gl_FragColor=vec4(col,1.);
+}`,extensions:{derivatives:true}});
+const globe=new THREE.Mesh(new THREE.SphereGeometry(1,160,120),earthMat);earth.add(globe);
+
+const cloudMat=new THREE.MeshLambertMaterial({transparent:true,depthWrite:false,opacity:.95});
+const clouds=new THREE.Mesh(new THREE.SphereGeometry(1.012,96,72),cloudMat);clouds.visible=false;earth.add(clouds);
+
+const atmoMat=new THREE.ShaderMaterial({uniforms:{sunDir:{value:sun}},side:THREE.BackSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,
+vertexShader:`varying vec3 vN;varying vec3 vW;void main(){vN=normalize(normalMatrix*normal);vW=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`uniform vec3 sunDir;varying vec3 vN;varying vec3 vW;
+void main(){float i=pow(clamp(.72-dot(vN,vec3(0,0,1.)),0.,1.),2.2);float s=smoothstep(-.5,.4,dot(vW,sunDir))*.85+.15;gl_FragColor=vec4(vec3(.3,.58,1.)*i*1.6*s,1.);}`});
+const atmo=new THREE.Mesh(new THREE.SphereGeometry(1.14,96,72),atmoMat);scene.add(atmo);
+
+// subsolar point glow
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,0,64,64,64);
+ r.addColorStop(0,'rgba(255,250,220,1)');r.addColorStop(.2,'rgba(255,215,120,.9)');r.addColorStop(1,'rgba(255,170,60,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
+const ssSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+ssSprite.scale.set(.12,.12,1);scene.add(ssSprite);
+
+function ll2v(lat,lon,r=1){const ph=(lon+180)/360*Math.PI*2,th=(90-lat)/180*Math.PI;return new THREE.Vector3(-Math.cos(ph)*Math.sin(th)*r,Math.cos(th)*r,Math.sin(ph)*Math.sin(th)*r);}
+const az=v=>Math.atan2(v.x,v.z);
+
+// ---------- solar position ----------
+function solar(ms){
+ const d=new Date(ms),y0=Date.UTC(d.getUTCFullYear(),0,1),N=(ms-y0)/864e5; // fractional day of year
+ const g=2*Math.PI/365*(N-1);
+ const dec=(.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g))/D2R;
+ const eot=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+ const utcMin=d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60+d.getUTCMilliseconds()/6e4;
+ let lon=-(utcMin+eot-720)/4;lon=((lon+540)%360)-180;
+ return {dec,lon,eot};}
+
+// ---------- labels, city list ----------
+const labs=$('labels');
+function mkLab(t,cls){const el=document.createElement('div');el.className='lab'+(cls?' '+cls:'');el.textContent=t;labs.appendChild(el);return el;}
+const ssLab=mkLab('太阳直射点','sun');
+const cities=CITIES.map(([n,la,lo,tz])=>{
+ const m=new THREE.Mesh(new THREE.SphereGeometry(.009,12,8),new THREE.MeshBasicMaterial({color:0xffb547}));
+ m.position.copy(ll2v(la,lo,1.003));earth.add(m);
+ const b=document.createElement('button');b.className='ct';
+ b.innerHTML='<span class="n"></span><span class="pill"></span><span class="lt num"></span><span class="dl"></span><span class="bar"><i></i><s></s></span>';
+ b.querySelector('.n').textContent=n;b.onclick=()=>{flyTo(la,lo);openPop(la,lo);};$('list').appendChild(b);
+ let fmt;try{fmt=new Intl.DateTimeFormat('zh-CN',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});}catch(e){fmt=null;}
+ return {n,la,lo,m,lab:mkLab(n),b,fmt,pill:b.querySelector('.pill'),lt:b.querySelector('.lt'),dl:b.querySelector('.dl'),bi:b.querySelector('.bar i'),bs:b.querySelector('.bar s')};});
+
+// ---------- procedural textures ----------
+const P=new Uint8Array(512);{const a=[...Array(256).keys()];let s=1337;for(let i=255;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]];}for(let i=0;i<512;i++)P[i]=a[i&255];}
+const RR=new Float32Array(256);{let s=99;for(let i=0;i<256;i++){s=(s*16807)%2147483647;RR[i]=s/2147483647;}}
+function vn(x,y,z){const X=Math.floor(x),Yy=Math.floor(y),Z=Math.floor(z);let fx=x-X,fy=y-Yy,fz=z-Z;
+ fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);fz=fz*fz*(3-2*fz);const xi=X&255,yi=Yy&255,zi=Z&255;
+ const h=(a,b,c)=>RR[P[P[P[a]+b]+c]];
+ const a0=h(xi,yi,zi),a1=h(xi+1,yi,zi),b0=h(xi,yi+1,zi),b1=h(xi+1,yi+1,zi),c0=h(xi,yi,zi+1),c1=h(xi+1,yi,zi+1),d0=h(xi,yi+1,zi+1),d1=h(xi+1,yi+1,zi+1);
+ const l1=a0+(a1-a0)*fx,l2=b0+(b1-b0)*fx,l3=c0+(c1-c0)*fx,l4=d0+(d1-d0)*fx;const m1=l1+(l2-l1)*fy,m2=l3+(l4-l3)*fy;return m1+(m2-m1)*fz;}
+function fbm(x,y,z,o){let s=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){s+=a*vn(x*f,y*f,z*f);n+=a;a*=.5;f*=2.03;}return s/n;}
+const lerp=(a,b,t)=>a+(b-a)*t, sstep=(a,b,x)=>{x=Math.min(Math.max((x-a)/(b-a),0),1);return x*x*(3-2*x)};
+
+function landMask(W,H){
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ g.fillStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';
+ for(const a of LAND){const pts=[];let prev=null,off=0;
+  for(let i=0;i<a.length;i+=2){let lo=a[i]/5;if(prev!==null){if(lo+off-prev>180)off-=360;else if(lo+off-prev<-180)off+=360;}const x=lo+off;prev=x;pts.push(x,a[i+1]/5);}
+  for(const s of[-360,0,360]){g.beginPath();for(let i=0;i<pts.length;i+=2){const x=(pts[i]+180+s)/360*W,y=(90-pts[i+1])/180*H;i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();g.fill();}}
+ g.fillRect(0,H*(1-3/180),W,H);
+ return c;}
+
+let photo='pending',dayFallback=null;
+{const L=new THREE.TextureLoader();
+ L.load('earth.jpg',t=>{t.anisotropy=renderer.capabilities.getMaxAnisotropy();uni.dayMap.value=t;uni.ready.value=1;photo='ok';},undefined,()=>{photo='fail';if(dayFallback)dayFallback();});
+ L.load('topo.png',t=>{uni.topoMap.value=t;uni.topoOK.value=1;});}
+function build(){
+ const W=2048,H=1024;
+ const mc=landMask(W,H);const mask=mc.getContext('2d').getImageData(0,0,W,H).data;maskData={d:mask,W,H};
+ const tex=cv=>{const t=new THREE.CanvasTexture(cv);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;};
+ uni.landMap.value=tex(mc);uni.landOK.value=1;
+ // procedural surface only as a fallback when the satellite image cannot load
+ dayFallback=()=>{
+ const bc=document.createElement('canvas');bc.width=W;bc.height=H;const bg=bc.getContext('2d');bg.filter='blur(10px)';bg.drawImage(mc,0,0);
+ const blur=bg.getImageData(0,0,W,H).data;
+ const day=new ImageData(W,H);const D=day.data;
+ for(let y=0;y<H;y++){const lat=90-(y+.5)/H*180,th=(90-lat)/180*Math.PI,st=Math.sin(th),cy=Math.cos(th),al=Math.abs(lat);
+  for(let x=0;x<W;x++){const i=(y*W+x)*4,ph=(x+.5)/W*Math.PI*2;
+   const px=-Math.cos(ph)*st,pz=Math.sin(ph)*st;
+   const land=mask[i]/255,coast=blur[i]/255;
+   let r,g,b;
+   if(land>.5){
+    const n=fbm(px*4+11,cy*4,pz*4,5),m=fbm(px*14,cy*14+5,pz*14,3);
+    const desert=sstep(.15,.6,(1-Math.abs(al-23)/16)+(n-.5)*1.4);
+    const cold=sstep(52,68,al+(n-.5)*14);
+    const wet=sstep(.35,.7,n);
+    r=lerp(92,36,wet);g=lerp(112,78,wet);b=lerp(52,34,wet);
+    r=lerp(r,201,desert);g=lerp(g,168,desert);b=lerp(b,112,desert);
+    r=lerp(r,118,cold);g=lerp(g,116,cold);b=lerp(b,96,cold);
+    const k=.78+m*.44;r*=k;g*=k;b*=k;
+    const ice=sstep(68,74,al+(n-.5)*10);r=lerp(r,236,ice);g=lerp(g,242,ice);b=lerp(b,248,ice);
+   }else{
+    const n=fbm(px*6,cy*6+3,pz*6,2);
+    const sh=Math.pow(coast,.8);
+    r=lerp(8,26,sh)+n*8;g=lerp(34,92,sh)+n*10;b=lerp(78,138,sh)+n*12;
+    const si=sstep(78,84,al+(n-.5)*8);r=lerp(r,214,si);g=lerp(g,226,si);b=lerp(b,236,si);
+   }
+   D[i]=r;D[i+1]=g;D[i+2]=b;D[i+3]=255;}}
+ const dc=document.createElement('canvas');dc.width=W;dc.height=H;dc.getContext('2d').putImageData(day,0,0);
+ uni.dayMap.value=tex(dc);uni.ready.value=1;
+ };
+ if(photo==='fail')dayFallback();
+
+ const CW=1024,CH=512,cd=new ImageData(CW,CH),C=cd.data;
+ for(let y=0;y<CH;y++){const lat=90-(y+.5)/CH*180,th=(90-lat)/180*Math.PI,st=Math.sin(th),cy=Math.cos(th),al=Math.abs(lat);
+  const band=.62+.18*Math.exp(-((al-5)**2)/60)+.2*Math.exp(-((al-55)**2)/150)-.12*Math.exp(-((al-25)**2)/80);
+  for(let x=0;x<CW;x++){const ph=(x+.5)/CW*Math.PI*2,px=-Math.cos(ph)*st,pz=Math.sin(ph)*st;
+   const w=fbm(px*2+40,cy*2,pz*2,2);
+   const n=fbm(px*5+w*2.5,cy*7+w*1.5,pz*5,6);
+   const a=sstep(.62-band*.18,.82-band*.12,n);const i=(y*CW+x)*4;
+   C[i]=C[i+1]=C[i+2]=255;C[i+3]=a*235;}}
+ const cc=document.createElement('canvas');cc.width=CW;cc.height=CH;cc.getContext('2d').putImageData(cd,0,0);
+ cloudMat.map=tex(cc);cloudMat.needsUpdate=true;clouds.visible=on('tCloud');
+}
+
+// ---------- night lights: population × economy ----------
+// fallback: pre-rendered with the default weights (α=0.85, β=1)
+new THREE.TextureLoader().load('lights.jpg',t=>{if(uni.lights.value>1.5)return;t.anisotropy=renderer.capabilities.getMaxAnisotropy();uni.nightMap.value=t;uni.lights.value=1;},undefined,()=>{});
+const GDP={"codes":["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HN","HR","HT","HU","ID","IE","IL","IM","IN","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","XK","YE","YT","ZA","ZM","ZW"],"gdp":[49900,67700,2000,26300,12200,12500,9500,6800,20000,20900,11200,49900,50300,25300,40000,17500,12700,18700,4200,46600,1900,21700,48500,700,2300,40000,99400,78200,7500,25000,15600,31200,8700,17800,18900,8300,48300,20000,800,700,6600,61400,3900,16700,24500,3700,16700,14500,16900,12300,6900,15000,20000,37000,35500,50400,3600,49900,11100,16900,15200,11500,31800,12700,2500,1600,38300,2200,44300,9800,70800,3400,40000,43800,19200,44100,14900,10700,18000,52500,4700,61700,41800,1700,2000,26000,36000,27700,15000,8100,35600,1800,8200,61400,5600,24400,1800,29500,12400,75500,36300,84600,7200,17000,20200,51800,38100,56600,9200,12500,42800,3500,3700,4000,2000,1600,26800,1700,39400,66200,43800,26300,7400,19400,14400,139100,12800,1400,3600,32300,106300,27600,10000,8600,115700,5700,17700,19300,1600,3400,14900,2200,6200,13000,111600,24500,27000,4400,34000,42000,21600,19100,1200,19900,29000,1200,11300,31100,1200,20000,5900,5800,53600,71800,2700,12200,5800,38900,45200,25400,13300,17000,3700,8300,5400,29500,46200,10000,37300,4300,30400,16200,9800,124500,26000,24500,15000,27800,2100,54800,2200,28900,4600,51500,93900,7800,34400,50000,33000,1600,58600,2700,800,14600,1500,3200,8900,35000,2900,9900,29100,2300,20000,1700,17900,3200,1000,5400,18100,11800,5600,26900,31400,3800,50300,3200,8700,2400,59500,22400,6900,40000,11500,12100,34200,37000,6900,2700,3800,5700,10900,1300,12000,13500,4000,2300],"ref":24939};
+const LT={a:.85,b:1,g:1};try{Object.assign(LT,JSON.parse(localStorage.getItem('earth.lights')||'{}'));}catch(e){}
+$('lref').textContent=GDP.ref.toLocaleString('en-US');
+let LR=null,lightsDirty=false;
+const gl=renderer.getContext();
+const canFloat=renderer.capabilities.isWebGL2?!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float')):!!(gl.getExtension('OES_texture_half_float')&&gl.getExtension('EXT_color_buffer_half_float')&&gl.getExtension('OES_texture_half_float_linear'));
+function lightFallback(){$('la').disabled=$('lb').disabled=true;document.querySelectorAll('#lpre button').forEach(b=>b.disabled=true);
+ $('lfb').textContent=' 这台设备无法在页面里实时重算灯光，现在显示的是默认权重 α = 0.85、β = 1 的预计算结果，只能调亮度。';}
+function buildLights(ab){
+ const N=new DataView(ab).getUint32(0,true);
+ const lon=new Int16Array(ab,4,N),lat=new Int16Array(ab,4+2*N,N),pop=new Uint32Array(ab,4+4*N,N),ci=new Uint8Array(ab,4+8*N,N);
+ const idx=[];for(let i=0;i<N;i++){idx.push(i);if(lon[i]>17000||lon[i]<-17000)idx.push(-1-i);}
+ const M=idx.length,pos=new Float32Array(M*3),lp=new Float32Array(M),lg=new Float32Array(M),cl=new Float32Array(M);
+ idx.forEach((j,k)=>{const i=j<0?-1-j:j;let lo=lon[i]/100;if(j<0)lo+=lo>0?-360:360;const la=lat[i]/100;
+  pos[k*3]=lo/180;pos[k*3+1]=la/90;lp[k]=Math.log(pop[i]);lg[k]=Math.log(GDP.gdp[ci[i]]/GDP.ref);cl[k]=Math.cos(la*D2R);});
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ geo.setAttribute('lp',new THREE.BufferAttribute(lp,1));geo.setAttribute('lg',new THREE.BufferAttribute(lg,1));geo.setAttribute('cl',new THREE.BufferAttribute(cl,1));
+ const big=renderer.capabilities.maxTextureSize>=4096&&!matchMedia('(pointer:coarse)').matches,LW=big?4096:2048;
+ const mat=new THREE.ShaderMaterial({uniforms:{uA:{value:.85},uB:{value:1},uLnQ:{value:0},uS:{value:LW/4096},uMax:{value:gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]}},
+  vertexShader:`attribute float lp;attribute float lg;attribute float cl;uniform float uA;uniform float uB;uniform float uLnQ;uniform float uS;uniform float uMax;
+  varying float vW;varying float vSize;varying float vC;
+  void main(){vW=exp(uA*lp+uB*lg-uLnQ);vC=max(cl,.2);
+   float R=mix(9.,30.,clamp(sqrt(vW)*1.5,0.,1.))*uS;vSize=min(2.*R/vC+1.,uMax);
+   gl_PointSize=vSize;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`uniform float uS;varying float vW;varying float vSize;varying float vC;
+  void main(){vec2 p=(gl_PointCoord-.5)*vSize;p.x*=vC;p/=uS;float r2=dot(p,p);
+   float k=.2487*exp(-r2/1.28)+.01591*exp(-r2/18.)+.00056*exp(-r2/200.);
+   gl_FragColor=vec4(vW*k,0.,0.,1.);}`,
+  blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,depthTest:false,depthWrite:false,transparent:true});
+ const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;
+ const sc=new THREE.Scene();sc.add(pts);
+ const rt=new THREE.WebGLRenderTarget(LW,LW/2,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,depthBuffer:false,stencilBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});
+ LR={rt,sc,cam:new THREE.Camera(),mat,lp:lp.subarray(0,M),lg:lg.subarray(0,M)};
+ lightsDirty=true;}
+function drawLights(){
+ lightsDirty=false;uni.expo.value=LT.g/.142;if(!LR)return;
+ const {lp,lg}=LR,n=lp.length,w=new Float64Array(n);for(let i=0;i<n;i++)w[i]=LT.a*lp[i]+LT.b*lg[i];
+ w.sort();const lnQ=w[Math.floor(n*.997)];
+ Object.assign(LR.mat.uniforms,{});LR.mat.uniforms.uA.value=LT.a;LR.mat.uniforms.uB.value=LT.b;LR.mat.uniforms.uLnQ.value=lnQ;
+ const prev=renderer.getRenderTarget();renderer.setRenderTarget(LR.rt);renderer.setClearColor(0x000000,0);renderer.clear();
+ renderer.render(LR.sc,LR.cam);renderer.setRenderTarget(prev);renderer.setClearColor(0x000000,1);
+ if(uni.lights.value<1.5){uni.nightMap.value=LR.rt.texture;uni.lights.value=2;}}
+if(canFloat)fetch('cities.txt').then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>{const b=atob(t.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);buildLights(u.buffer);}).catch(lightFallback);else lightFallback();
+function syncLightUI(){$('la').value=LT.a;$('lb').value=LT.b;$('lgn').value=LT.g;$('lav').textContent=(+LT.a).toFixed(2);$('lbv').textContent=(+LT.b).toFixed(1);
+ document.querySelectorAll('#lpre button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(b.dataset.a-LT.a)<.01&&Math.abs(b.dataset.b-LT.b)<.01));
+ try{localStorage.setItem('earth.lights',JSON.stringify(LT));}catch(e){}lightsDirty=true;}
+$('la').oninput=e=>{LT.a=+e.target.value;syncLightUI();};
+$('lb').oninput=e=>{LT.b=+e.target.value;syncLightUI();};
+$('lgn').oninput=e=>{LT.g=+e.target.value;syncLightUI();};
+document.querySelectorAll('#lpre button').forEach(b=>b.onclick=()=>{LT.a=+b.dataset.a;LT.b=+b.dataset.b;syncLightUI();});
+$('lInfo').onclick=()=>{const n=$('lightNote'),v=n.hidden;n.hidden=!v;$('lInfo').setAttribute('aria-expanded',v);vars();};
+syncLightUI();
+
+// ---------- state & controls ----------
+let sim=Date.now(),rate=3600,playing=true,dragging=false,fly=null,prevRot=null,cloudOff=0;
+const on=id=>$(id).getAttribute('aria-pressed')==='true';
+function tog(id,f){const b=$(id);b.onclick=()=>{const v=!on(id);b.setAttribute('aria-pressed',v);f&&f(v);};}
+tog('tFollow');tog('tTerm',v=>{uni.term.value=v?1:0;});tog('tCloud',v=>{clouds.visible=v&&!!cloudMat.map;});tog('tAtmo',v=>{atmo.visible=v;});
+function setPlay(v){playing=v;if(!v&&typeof unlive==='function')unlive();$('play').setAttribute('aria-pressed',v);$('play').textContent=v?'暂停':'播放';}
+$('play').onclick=()=>setPlay(!playing);
+let live=false;
+function setRate(r){rate=r;live=r===1;if(live)sim=Date.now();rateBtns.forEach((x,i)=>x.setAttribute('aria-pressed',RATES[i][1]===r));setPlay(true);}
+const rateBtns=RATES.map(([t,r])=>{const b=document.createElement('button');b.className='b';b.textContent=t;b.title=r===1?'跳到此刻的真实时间，并按真实速度走':'';b.onclick=()=>setRate(r);b.setAttribute('aria-pressed',r===rate);$('rates').appendChild(b);return b;});
+const unlive=()=>{if(live){live=false;rateBtns[0].setAttribute('aria-pressed',false);}};
+const seasonBtns=SEASONS.map(([t,mo,da])=>{const b=document.createElement('button');b.className='b';b.textContent=t;
+ b.onclick=()=>{unlive();const d=new Date(sim);sim=Date.UTC(d.getUTCFullYear(),mo,da,d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds());};$('seasons').appendChild(b);return {b,mo,da};});
+const tod=$('tod');
+tod.addEventListener('input',()=>{dragging=true;unlive();const d=new Date(sim);sim=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())+tod.value*6e4;});
+['change','pointerup','blur'].forEach(e=>tod.addEventListener(e,()=>{dragging=false;}));
+controls.addEventListener('start',()=>{fly=null;});
+
+function flyTo(lat,lon,dd){
+ const local=ll2v(lat,lon).normalize();
+ const from=camera.position.clone().applyAxisAngle(Y,-earth.rotation.y);
+ const dist=dd||Math.min(camera.position.length(),innerWidth<innerHeight?4.6:3.1);
+ fly={from:from.clone().normalize(),to:local,d0:from.length(),d1:dist,t:0};}
+
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+renderer.domElement.addEventListener('pointermove',e=>{
+ mp.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mp,camera);
+ const h=ray.intersectObject(globe)[0];
+ $('ll').textContent=h?fmtLL(h.uv.y*180-90,h.uv.x*360-180):'—';});
+const fmtLL=(la,lo)=>`${Math.abs(la).toFixed(1)}°${la>=0?'N':'S'} ${Math.abs(lo).toFixed(1)}°${lo>=0?'E':'W'}`;
+
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)setPlay(false);
+
+// ---------- click a place: local time popup ----------
+const fmts=new Map();
+function F(tz,o){const k=tz+JSON.stringify(o);let f=fmts.get(k);if(!f){f=new Intl.DateTimeFormat('zh-CN',Object.assign({timeZone:tz},o));fmts.set(k,f);}return f;}
+function offsetOf(tz,d){try{const p=F(tz,{timeZoneName:'shortOffset'}).formatToParts(d).find(x=>x.type==='timeZoneName');return p?p.value.replace('GMT','UTC').replace(/^UTC$/,'UTC+0'):'';}catch(e){return '';}}
+function km(a1,o1,a2,o2){const p=D2R,da=(a2-a1)*p,dn=(o2-o1)*p;const h=Math.sin(da/2)**2+Math.cos(a1*p)*Math.cos(a2*p)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(h)));}
+function landAt(lat,lon){if(!maskData)return true;const {d,W,H}=maskData;const x=Math.min(W-1,Math.floor((lon+180)/360*W)),y=Math.min(H-1,Math.floor((90-lat)/180*H));return d[(y*W+x)*4]>127;}
+function sea(la,lo){
+ if(la>66)return '北冰洋';if(la<-60)return '南大洋';
+ if(la>30&&la<46&&lo>-6&&lo<37)return '地中海';
+ if(la>51&&la<66&&lo>-95&&lo<-76)return '哈得孙湾';
+ if(lo>=20&&lo<(la<-10?147:100)&&la<30)return '印度洋';
+ if(lo>-70&&lo<20)return '大西洋';
+ if(la>8&&lo>=-100&&lo<=-70)return '大西洋';
+ return '太平洋';}
+function locate(lat,lon){
+ let best=null,bd=1e9;for(const c of TZ){const d=km(lat,lon,c[1],c[2]);if(d<bd){bd=d;best=c;}}
+ const isLand=landAt(lat,lon);
+ if(bd<=(isLand?1200:250))return {name:bd<40?best[0]:best[0]+(isLand?'附近':'近海'),tz:best[3],note:bd<40?'':`时区参考最近的城市${best[0]}，距离约 ${Math.round(bd/10)*10} 公里。`};
+ const off=Math.max(-12,Math.min(12,Math.round(lon/15)));
+ if(!isLand)return {name:sea(lat,lon),tz:off===0?'Etc/GMT':'Etc/GMT'+(off>0?'-'+off:'+'+(-off)),note:'海上没有行政时区，这里按经度估算（每 15° 一个时区，即航海时）。'};
+ return {name:'偏远地区',tz:off===0?'Etc/GMT':'Etc/GMT'+(off>0?'-'+off:'+'+(-off)),note:'附近没有参考城市，时区按经度估算（每 15° 一个时区）。'};}
+const pinMat=new THREE.MeshBasicMaterial({color:0xffffff});
+const pin=new THREE.Group();{const h=new THREE.Mesh(new THREE.SphereGeometry(.014,16,12),new THREE.MeshBasicMaterial({color:0xffb547}));const r=new THREE.Mesh(new THREE.RingGeometry(.022,.03,32),new THREE.MeshBasicMaterial({color:0xffb547,side:THREE.DoubleSide,transparent:true,opacity:.8}));pin.add(h,r);}
+pin.visible=false;earth.add(pin);
+let popAt=null,maskData=null;const pop=$('pop');
+function openPop(lat,lon){
+ const L=locate(lat,lon);popAt={lat,lon,...L};
+ const p=ll2v(lat,lon,1.004);pin.position.copy(p);pin.lookAt(p.clone().multiplyScalar(2));pin.visible=true;
+ $('pNm').textContent=L.name;$('pLL').textContent=fmtLL(lat,lon);$('pNote').textContent=L.note;
+ pop.hidden=false;fillPop(solar(sim));}
+$('pX').onclick=()=>{pop.hidden=true;pin.visible=false;popAt=null;};
+function fillPop(S){
+ if(!popAt)return;const {lat,lon,tz}=popAt,d=new Date(sim);
+ $('pTm').textContent=F(tz,{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(d);
+ $('pDt').textContent=F(tz,{year:'numeric',month:'long',day:'numeric',weekday:'short'}).format(d)+' · '+offsetOf(tz,d);
+ $('pMode').className='mode'+(live?' live':'');$('pMode').textContent=live?'实时':'模拟时间';
+ const v=ll2v(lat,lon).normalize(),el=Math.asin(Math.max(-1,Math.min(1,v.dot(sunLocal))))/D2R;
+ let ha=((lon-S.lon+540)%360)-180;
+ const st=el>-.833?['白天','p-day']:el>-6?[Math.abs(ha)>150?'白夜':ha<0?'黎明':'黄昏','p-dawn']:['黑夜','p-night'];
+ $('pSt').textContent=st[0];$('pSt').className='pill '+st[1];$('pEl').textContent=`太阳高度 ${el.toFixed(1)}°`;
+ const sd=Math.sin(S.dec*D2R),cd=Math.cos(S.dec*D2R),x=(Math.sin(-.833*D2R)-Math.sin(lat*D2R)*sd)/(Math.cos(lat*D2R)*cd);
+ if(x<=-1)$('pRs').textContent='极昼，太阳不落';else if(x>=1)$('pRs').textContent='极夜，太阳不升';
+ else{const H=Math.acos(x)/D2R;let noon=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())+(720-4*lon-S.eot)*6e4;
+  while(noon-sim>432e5)noon-=864e5;while(sim-noon>432e5)noon+=864e5;
+  const hm=F(tz,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});$('pRs').textContent=hm.format(new Date(noon-H*24e4))+' / '+hm.format(new Date(noon+H*24e4));}}
+// click (not drag) on the globe
+let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};});
+renderer.domElement.addEventListener('pointerup',e=>{
+ if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
+ if(moved>6||dt>600)return;
+ mp.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mp,camera);
+ const h=ray.intersectObject(globe)[0];if(!h)return;
+ openPop(h.uv.y*180-90,h.uv.x*360-180);});
+function placePop(){
+ if(!popAt||pop.hidden)return;pin.getWorldPosition(tmp);const vis=tmp.clone().normalize().dot(cdir)>.12;
+ const s=tmp.clone().project(camera),x=(s.x+1)/2*innerWidth,y=(1-s.y)/2*innerHeight;
+ const w=pop.offsetWidth,h=pop.offsetHeight,left=Math.max(8,Math.min(innerWidth-w-8,x-w/2));
+ const below=y-h-18<8;pop.classList.toggle('below',below);
+ pop.style.translate=`${left}px ${below?y+18:y-h-18}px`;pop.style.setProperty('--ax',(x-left)+'px');
+ pop.style.opacity=vis?1:.0;pop.style.pointerEvents=vis?'auto':'none';
+ pin.children[1].scale.setScalar(1+.35*Math.sin(performance.now()/300));}
+
+// ---------- weather mode: tropical cyclones (NOAA IBTrACS, 2017-2026, worldwide) ----------
+const REGIONS=[
+ {k:'wp',c:'亚洲',n:'西北太平洋',term:'台风',sh:false,ctr:[21,132],scale:'cma'},
+ {k:'ni',c:'亚洲',n:'北印度洋（孟加拉湾、阿拉伯海）',term:'气旋风暴',sh:false,ctr:[15,84],scale:'ss'},
+ {k:'na',c:'北美洲',n:'北大西洋（含加勒比海、墨西哥湾）',term:'飓风',sh:false,ctr:[25,-62],scale:'ss'},
+ {k:'ep',c:'北美洲',n:'东北太平洋（墨西哥以西、夏威夷）',term:'飓风',sh:false,ctr:[16,-118],scale:'ss'},
+ {k:'si',c:'非洲',n:'西南印度洋（马达加斯加、莫桑比克）',term:'气旋',sh:true,ctr:[-17,55],scale:'ss'},
+ {k:'au',c:'大洋洲',n:'澳大利亚及南太平洋',term:'气旋',sh:true,ctr:[-17,150],scale:'ss'}];
+const SCALES={
+ ss:{colors:['#5ebaff','#00faf4','#ffffcc','#ffe775','#ffc140','#ff8f20','#ff6060'],
+  names:t=>['热带低压','热带风暴',`1级${t}`,`2级${t}`,`3级${t}`,`4级${t}`,`5级${t}`],short:['低压','风暴','1级','2级','3级','4级','5级'],
+  lv:(w)=>w<34?0:w<64?1:w<83?2:w<96?3:w<113?4:w<137?5:6,strong:2},
+ cma:{colors:['#5ebaff','#00faf4','#ffffcc','#ffc140','#ff8f20','#ff6060'],
+  names:()=>['热带低压','热带风暴','强热带风暴','台风','强台风','超强台风'],short:['低压','热带风暴','强热带风暴','台风','强台风','超强台风'],
+  lv:(w,cw)=>{const v=cw>0?cw:w*.93;return v<33.5?0:v<47.5?1:v<63.5?2:v<80.5?3:v<99?4:5;},strong:3}};
+let REG=REGIONS[0],SC=SCALES.cma,NAMES=SC.names(REG.term);
+const kmh=kt=>Math.round(kt*1.852);
+const DIRS=['北','东北','东','东南','南','西南','西','西北'];
+function setLegend(){$('legend').innerHTML=SC.short.map((t,i)=>`<span><i style="background:${SC.colors[i]}"></i>${t}</span>`).join('');}
+let WX=false,season=null,followSid=null;const CACHE={};
+const ambient=scene.children.find(o=>o.isAmbientLight);
+const wxGroup=new THREE.Group();wxGroup.visible=false;earth.add(wxGroup);
+const MAXS=8;
+const cyU={uS:{value:[...Array(MAXS)].map(()=>new THREE.Vector4())},uP:{value:[...Array(MAXS)].map(()=>new THREE.Vector4())},uF:{value:new Array(MAXS).fill(0)},uM:{value:[...Array(MAXS)].map(()=>new THREE.Vector4(0,1,0,0))},
+ uN:{value:0},uTime:{value:0},sunDir:{value:sun},dayAll:uni.dayAll,uIR:{value:0}};
+const cyMat=new THREE.ShaderMaterial({uniforms:cyU,transparent:true,depthWrite:false,
+vertexShader:`varying vec3 vL;varying vec3 vN;void main(){vL=position;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`precision highp float;
+uniform vec4 uS[${MAXS}];uniform vec4 uP[${MAXS}];uniform vec4 uM[${MAXS}];uniform float uF[${MAXS}];uniform float uN;uniform float uTime;uniform vec3 sunDir;uniform float dayAll;uniform float uIR;
+varying vec3 vL;varying vec3 vN;
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n3(p);p*=2.07;a*=.5;}return s/.96875;}
+vec3 ir(float d){vec3 c=mix(vec3(.6,.63,.68),vec3(1.),smoothstep(.05,.25,d));
+ c=mix(c,vec3(.3,.62,1.),smoothstep(.25,.4,d));c=mix(c,vec3(.2,.82,.45),smoothstep(.4,.52,d));
+ c=mix(c,vec3(1.,.9,.2),smoothstep(.52,.64,d));c=mix(c,vec3(1.,.38,.12),smoothstep(.64,.76,d));c=mix(c,vec3(.9,.15,.2),smoothstep(.78,.9,d));return c;}
+void main(){
+ vec3 p=normalize(vL);float D=0.,T=0.,Th=0.;
+ for(int i=0;i<${MAXS};i++){
+  if(float(i)>=uN)break;
+  vec4 S=uS[i];vec4 Q=uP[i];vec3 c=S.xyz;float I=S.w,R=Q.x,E=Q.y,hs=Q.z,sd=Q.w;
+  float cd=dot(p,c);if(cd<cos(min(R*2.4,1.2)))continue;
+  vec4 M=uM[i];float et=M.z,gn=M.w;vec2 md=M.xy;vec2 mp=vec2(-md.y,md.x);
+  vec3 e=normalize(cross(vec3(0.,1.,0.),c));vec3 n=cross(c,e);vec3 v=p-c*cd;
+  vec2 L=vec2(dot(v,e),dot(v,n))/R;
+  float u=dot(L,md),w2=dot(L,mp);
+  u=u/(1.+1.5*et)-.38*et;w2=w2/(1.+.3*et);
+  L=md*u+mp*w2;
+  float r=length(L);
+  if(r>1.6)continue;
+  float th=atan(L.y,L.x);
+  float o0=smoothstep(.1,.55,I);
+  float sw=hs*2.3*log(r+.05)*(.3+.7*o0)*(1.-gn*.85);
+  float om=hs*(.13/(r+.3)+.05)*(1.-gn*.6);
+  float p1=fract(uTime/7.),p2=fract(uTime/7.+.5);
+  float a1=th-om*p1*7.+sw,a2=th-om*p2*7.+sw;
+  float rr=r*2.6+.4;
+  float nz=mix(fbm(vec3(vec2(cos(a1),sin(a1))*rr*1.6,sd)),fbm(vec3(vec2(cos(a2),sin(a2))*rr*1.6,sd+3.7)),abs(2.*p1-1.));
+  nz=(nz-.5)*1.25+.5;
+  float arms=.5+.5*sin(2.*(th*hs-2.3*log(r+.05)-uTime*.5)+nz*5.);
+  float org=smoothstep(.1,.55,I)*(1.-gn)*(1.-.6*et);
+  float cdo=smoothstep(.32+.3*I,.0,r)*(.5+.65*nz);
+  float band=smoothstep(.47-.13*I,.8-.1*I,mix(nz,arms*.6+nz*.55,org))*smoothstep(1.35,.3,r);
+  float d=max(cdo*mix(.5,1.3,I)*(1.-.45*et),band*(.45+.7*I));
+  float cells=fbm(vec3(L*5.2+vec2(uTime*.05,-uTime*.03),sd*1.7+uTime*.03));
+  float dg=smoothstep(.5,.72,cells)*smoothstep(1.55,.2,r)*(.55+.45*(1.-gn));
+  d=mix(d,dg,gn);
+  if(E>0.){float ec=clamp((I-.3)*2.2,0.,1.);d*=mix(1.,smoothstep(E*.55,E*1.45,r),.35+.65*ec);d+=.55*I*ec*exp(-pow((r-E*1.55)/(E*.8),2.));}
+  d=clamp(d*smoothstep(1.5,.95,r),0.,1.)*uF[i];
+  T=max(T,mix((cdo*.9+band*.35)*(.35+.65*I)*smoothstep(1.,.15,r)*step(E*1.1,r),dg*.45,gn)*uF[i]);
+  D=1.-(1.-D)*(1.-d);Th=max(Th,d*(.6+.4*I));
+ }
+ if(D<.01)discard;
+ vec3 N=normalize(vN);float sl=dot(N,sunDir);
+ float lit=mix(smoothstep(-.05,.3,sl)*(.2+max(sl,0.)*.9),1.,dayAll);
+ vec3 col=mix(vec3(1.)*mix(.05,1.,lit)*(.68+.42*clamp(Th,0.,1.)),ir(clamp(T,0.,1.)),uIR);
+ gl_FragColor=vec4(col,clamp(D*1.18,0.,.985));
+}`});
+const cyMesh=new THREE.Mesh(new THREE.SphereGeometry(1.016,192,144),cyMat);cyMesh.renderOrder=2;cyMesh.visible=false;earth.add(cyMesh);
+clouds.renderOrder=1;
+
+const trU={uNow:{value:0},uFull:{value:1}};
+const trLine=new THREE.ShaderMaterial({uniforms:trU,transparent:true,depthWrite:false,
+ vertexShader:`attribute vec3 color;attribute float aT;attribute float aD;uniform float uNow;uniform float uFull;varying vec3 vC;varying float vA;varying float vD;
+ void main(){vC=mix(vec3(1.),color,.35);vD=aD;vA=aT<=uNow?.55:uFull*.16;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec3 vC;varying float vA;varying float vD;void main(){if(vA<.01||fract(vD*55.)>.5)discard;gl_FragColor=vec4(vC,vA);}`});
+
+// point: [t(h), lon, lat, wind kt (1-min), pressure, nature(0 TS,1 ET,2 DS,3 MX,4 NR,5 SS), over land, CMA wind kt]
+// landfall: [t, lon, lat, wind, pressure, place, CMA wind, extratropical]
+const TAIL=6;
+function bearing(q,q2){const y=Math.sin((q2[1]-q[1])*D2R)*Math.cos(q2[2]*D2R),x=Math.cos(q[2]*D2R)*Math.sin(q2[2]*D2R)-Math.sin(q[2]*D2R)*Math.cos(q2[2]*D2R)*Math.cos((q2[1]-q[1])*D2R);return (Math.atan2(y,x)/D2R+360)%360;}
+function stormAt(st,T){
+ const p=st.p,n=p.length;
+ if(T<p[0][0]||T>p[n-1][0]+TAIL)return null;
+ let i=0;while(i<n-2&&p[i+1][0]<=T)i++;
+ const a=p[i],b=p[i+1],f=Math.min(1,Math.max(0,(T-a[0])/Math.max(1e-6,b[0]-a[0])));
+ const after=T>p[n-1][0];
+ const L=(k)=>a[k]+(b[k]-a[k])*f;
+ const w=L(3),cw=a[7]&&b[7]?L(7):(f<.5?a[7]:b[7]),pr=a[4]&&b[4]?L(4):(a[4]||b[4]);
+ const nat=f<.5?a[5]:b[5];
+ const et=(a[5]===1?1-f:0)+(b[5]===1?f:0);
+ const brg=bearing(a,b),hrs=Math.max(1,b[0]-a[0]),seg=km(a[2],a[1],b[2],b[1]);
+ const fade=after?Math.max(0,1-(T-p[n-1][0])/TAIL):Math.min(1,.3+(T-p[0][0])/3*.7);
+ return {lat:L(2),lon:L(1),w,cw,pr,nat,et,fade,after,gen:Math.max(1-sstep(22,40,w),nat===2?.5:0),land:f<.5?a[6]:b[6],
+  spd:seg/hrs,brg,dir:DIRS[Math.round(brg/45)%8],trend:b[3]-a[3],dist:st.cum[i]+seg*f};}
+const nameOf=st=>st.n||'未命名';
+const fmtT=t=>{const d=new Date(t*36e5);return `${d.getUTCMonth()+1}/${d.getUTCDate()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;};
+const fmtD=t=>{const d=new Date(t*36e5);return `${d.getUTCMonth()+1}月${d.getUTCDate()}日`;};
+
+// markers on the globe
+function onSurface(mesh,lat,lon,r){mesh.position.copy(ll2v(lat,lon,r));mesh.lookAt(mesh.position.clone().multiplyScalar(2));return mesh;}
+const MB=(c,o)=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide,transparent:true,opacity:o||1,depthWrite:false});
+function genMarker(){return new THREE.Mesh(new THREE.RingGeometry(.007,.012,24),MB(0x7cffb2,.95));}
+function lfMarker(){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.CircleGeometry(.0125,4),MB(0xffffff,.9)),new THREE.Mesh(new THREE.CircleGeometry(.0085,4),MB(0xff5d5d)));g.children[1].position.z=.0005;return g;}
+function endMarker(){const g=new THREE.Group(),m=MB(0xc8d0dc,.95);for(const r of [Math.PI/4,-Math.PI/4]){const b=new THREE.Mesh(new THREE.PlaneGeometry(.022,.004),m);b.rotation.z=r;g.add(b);}return g;}
+
+function clearSeason(){
+ for(const o of [...wxGroup.children]){wxGroup.remove(o);o.traverse(m=>{if(m.geometry)m.geometry.dispose();});}
+ if(season)for(const st of season.storms){st.lab.remove();st.evs.forEach(e=>e.lab&&e.lab.remove());}
+ $('storms').querySelectorAll('.st').forEach(e=>e.remove());}
+
+function buildEvents(o){
+ const p=o.p,E=[],T=REG.term;
+ const lv0=SC.lv(p[0][3],p[0][7]);
+ E.push({k:'gn',t:p[0][0],lat:p[0][2],lon:p[0][1],title:'生成',detail:`${o.g}，以${p[0][5]===2?'热带扰动':NAMES[lv0]}起步`});
+ const fs=p.find(q=>SC.lv(q[3],q[7])>=SC.strong);
+ if(fs)E.push({k:'up',t:fs[0],lat:fs[2],lon:fs[1],title:`增强为${SC===SCALES.cma?'台风':NAMES[2]}`,detail:`${kmh(fs[3])} km/h${fs[4]?' · '+fs[4]+' hPa':''}`});
+ const pk=o.peak;E.push({k:'pk',t:pk[0],lat:pk[2],lon:pk[1],title:`峰值：${NAMES[SC.lv(pk[3],pk[7])]}`,detail:`最大风速 ${kmh(pk[3])} km/h${pk[4]?' · 中心气压 '+pk[4]+' hPa':''}`});
+ o.lf.forEach((l,i)=>E.push({k:'lf',t:l[0],lat:l[2],lon:l[1],title:`${o.lf.length>1?'第 '+(i+1)+' 次':''}登陆：${l[5]}`,
+  detail:`${l[7]?'已变性为温带气旋 · ':''}${NAMES[SC.lv(l[3],l[6])]} · ${kmh(l[3])} km/h${l[4]?' · '+l[4]+' hPa':''}`,place:l[5]}));
+ const et=p.find(q=>q[5]===1);
+ if(et)E.push({k:'et',t:et[0],lat:et[2],lon:et[1],title:'变性为温带气旋',detail:'失去热带特征，云系被拉长、偏离中心'});
+ const z=p[p.length-1];
+ E.push({k:'en',t:z[0],lat:z[2],lon:z[1],title:o.fin==='ET'?'以温带气旋结束':o.fin==='LAND'?'在陆地上消散':'在洋面上消散',detail:`${o.e} · 最后记录 ${kmh(z[3])} km/h`});
+ E.sort((a,b)=>a.t-b.t);return E;}
+
+function loadSeason(y){
+ const data=CACHE[REG.k];if(!data||!data[y])return;clearSeason();
+ const list=data[y];
+ const base=list.reduce((m,s)=>Math.min(m,s.p[0][0]),1e12),t1=list.reduce((m,s)=>Math.max(m,s.p[s.p.length-1][0]),0);
+ const storms=list.map((st,k)=>{
+  const p=st.p;const pos=[],col=[],tt=[];const C=new THREE.Color(),C2=new THREE.Color();
+  const cOf=q=>SC.colors[SC.lv(q[3],q[7])];
+  for(let i=0;i<p.length-1;i++){const a=ll2v(p[i][2],p[i][1]).normalize(),b=ll2v(p[i+1][2],p[i+1][1]).normalize();C.set(cOf(p[i]));C2.set(cOf(p[i+1]));
+   for(let s=0;s<4;s++){const f=s/4,v2=a.clone().lerp(b,f).normalize().multiplyScalar(1.02);pos.push(v2.x,v2.y,v2.z);const cc=C.clone().lerp(C2,f);col.push(cc.r,cc.g,cc.b);tt.push(p[i][0]+(p[i+1][0]-p[i][0])*f-base);}}
+  const z=p[p.length-1],last=ll2v(z[2],z[1],1.02);pos.push(last.x,last.y,last.z);C.set(cOf(z));col.push(C.r,C.g,C.b);tt.push(z[0]-base);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('aT',new THREE.Float32BufferAttribute(tt,1));
+  const D=[0];for(let i=3;i<pos.length;i+=3)D.push(D[D.length-1]+Math.hypot(pos[i]-pos[i-3],pos[i+1]-pos[i-2],pos[i+2]-pos[i-1]));g.setAttribute('aD',new THREE.Float32BufferAttribute(D,1));
+  const line=new THREE.Line(g,trLine);line.renderOrder=3;wxGroup.add(line);
+  const ring=new THREE.Group();
+  const rm=new THREE.Mesh(new THREE.RingGeometry(.022,.025,48),MB(0xffffff,.75));const dm=new THREE.Mesh(new THREE.CircleGeometry(.0045,20),MB(0xffffff));
+  ring.add(rm,dm);ring.renderOrder=5;ring.visible=false;wxGroup.add(ring);
+  const lab=mkLab(nameOf(st),'storm');lab.style.opacity=0;
+  const peak=p.reduce((m,q)=>q[3]>m[3]?q:m,p[0]);
+  const cum=[0];for(let i=1;i<p.length;i++)cum.push(cum[i-1]+km(p[i-1][2],p[i-1][1],p[i][2],p[i][1]));
+  const el=document.createElement('button');el.className='ct st';
+  el.innerHTML='<span class="n"></span><span class="pill"></span><span class="lt num"></span><span class="dl"></span>';
+  el.querySelector('.n').textContent=nameOf(st);$('storms').appendChild(el);
+  const o={...st,ring,rm,lab,el,line,peak,cum,seed:k*7.31+1.7,now:null,pill:el.querySelector('.pill'),lt:el.querySelector('.lt'),dl:el.querySelector('.dl')};
+  o.evs=buildEvents(o);
+  // markers: genesis, landfalls, end
+  o.marks=new THREE.Group();wxGroup.add(o.marks);o.marks.renderOrder=6;
+  for(const e of o.evs){
+   if(e.k==='gn'||e.k==='lf'||e.k==='en'){
+    const m=onSurface(e.k==='gn'?genMarker():e.k==='lf'?lfMarker():endMarker(),e.lat,e.lon,1.026);m.visible=false;o.marks.add(m);e.mesh=m;
+    e.lab=mkLab(e.k==='lf'?`登陆 · ${e.place}`:e.k==='gn'?'生成':e.title.replace('以温带气旋结束','变性结束').replace('在陆地上消散','消散').replace('在洋面上消散','消散'),'evl '+e.k);e.lab.style.opacity=0;}}
+  el.onclick=()=>openFocus(o);
+  return o;});
+ season={y,t0:base-12,t1:t1+12,base,storms};
+ $('wxT').max=season.t1-season.t0;
+ sim=season.t0*36e5;followSid=null;closeFocus(true);}
+
+function yearLabel(y,list){
+ const top=list.map(s=>[nameOf(s),Math.max(...s.p.map(q=>q[3]))]).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).filter(x=>x!=='未命名');
+ const prov=list.some(s=>s.prov);
+ return `${REG.sh?`${y-1}–${String(y).slice(2)} 季`:`${y} 年`} · ${list.length} 个${prov?'（含临时数据）':''}${top.length?' · '+top.join('、'):''}`;}
+function fillYears(){
+ const data=CACHE[REG.k],sel=$('wxYear');sel.innerHTML='';
+ const ys=Object.keys(data).map(Number).sort((a,b)=>b-a);
+ for(const y of ys){const o=document.createElement('option');o.value=y;o.textContent=yearLabel(y,data[y]);sel.appendChild(o);}
+ const now=new Date(),cur=REG.sh?(now.getUTCMonth()>=6?now.getUTCFullYear()+1:now.getUTCFullYear()):now.getUTCFullYear();
+ const def=ys.find(y=>REG.sh?y<cur:y<=cur)||ys[0];sel.value=def;return def;}
+function fillRegions(){
+ const sel=$('wxReg');sel.innerHTML='';let g=null,cur='';
+ for(const r of REGIONS){if(r.c!==cur){cur=r.c;g=document.createElement('optgroup');g.label=cur;sel.appendChild(g);}
+  const o=document.createElement('option');o.value=r.k;o.textContent=`${r.c} · ${r.n}（${r.term}）`;g.appendChild(o);}
+ sel.value=REG.k;}
+function loadRegion(k,keepYear){
+ REG=REGIONS.find(r=>r.k===k)||REGIONS[0];SC=SCALES[REG.scale];NAMES=SC.names(REG.term);setLegend();
+ try{localStorage.setItem('earth.wxReg',REG.k);}catch(e){}
+ const go=()=>{const y=fillYears();loadSeason(keepYear&&CACHE[REG.k][keepYear]?keepYear:y);if(keepYear&&CACHE[REG.k][keepYear])$('wxYear').value=keepYear;
+  setMult(wxMult);setPlay(true);flyTo(REG.ctr[0],REG.ctr[1],innerWidth<innerHeight?4.6:3.1);};
+ if(CACHE[REG.k])return go();
+ status.style.opacity=1;status.textContent='正在加载台风路径数据…';
+ fetch(`tc/${REG.k}.json`).then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{CACHE[REG.k]=d;status.style.opacity=0;if(WX)go();})
+  .catch(()=>{status.textContent='台风路径数据加载失败，请刷新重试。';});}
+$('wxReg').onchange=e=>loadRegion(e.target.value);
+$('wxYear').onchange=e=>{loadSeason(+e.target.value);setPlay(true);flyTo(REG.ctr[0],REG.ctr[1],innerWidth<innerHeight?4.6:3.1);};
+const wxT=$('wxT');
+// ---------- playback speed (×1 = 3 hours per second) ----------
+let wxMult=1;
+const MULTS=[.5,1,2,4,8];
+const multBtns=MULTS.map(m=>{const b=document.createElement('button');b.className='b';b.textContent=(m<1?'0.5':m)+'×';b.onclick=()=>setMult(m);$('wxSpd').appendChild(b);return b;});
+function setMult(m){wxMult=m;multBtns.forEach((b,i)=>b.setAttribute('aria-pressed',MULTS[i]===m));setRate(10800*m);
+ const h=3*m;$('wxSpdV').textContent=`1 秒 = ${h<1?h*60+' 分钟':h+' 小时'}`;}
+// ---------- single-storm focus playback ----------
+let focus=null,focusEnded=false;
+const win=()=>focus?{t0:focus.p[0][0]-3,t1:focus.p[focus.p.length-1][0]+TAIL}:season;
+function focusBar(o){
+ const W=win(),span=W.t1-W.t0,st=['#3a4a6b 0%'];
+ for(const q of o.p)st.push(`${SC.colors[SC.lv(q[3],q[7])]} ${((q[0]-W.t0)/span*100).toFixed(2)}%`);
+ st.push('#3a4a6b 100%');
+ const g=$('fGrad');g.style.background=`linear-gradient(90deg,${st.join(',')})`;g.innerHTML='';
+ for(const l of o.lf){const t=document.createElement('i');t.className='ftick';t.style.left=((l[0]-W.t0)/span*100)+'%';t.title='登陆 '+l[5];g.appendChild(t);}
+ $('fPeak').style.left=((o.peak[0]-W.t0)/span*100)+'%';}
+function buildChain(o){
+ const box=$('fChain');box.innerHTML='';
+ const COL={gn:'#7cffb2',up:'#ffc140',pk:'#ff6060',lf:'#ff5d5d',et:'#a9b7ff',en:'#c8d0dc'};
+ for(const e of o.evs){const b=document.createElement('button');b.className='ev';
+  b.innerHTML='<i></i><b></b><em class="num"></em><span></span>';const i=b.querySelector('i');i.style.background=COL[e.k];if(e.k==='lf')i.className='dia';
+  b.querySelector('b').textContent=e.title;b.querySelector('em').textContent=fmtT(e.t);b.querySelector('span').textContent=e.detail;
+  b.onmousedown=ev=>ev.preventDefault();
+  b.onclick=()=>{$('focus').scrollTop=0;focusEnded=false;sim=e.t*36e5;setPlay(true);followSid=o;$('wFollow').setAttribute('aria-pressed',true);};
+  e.btn=b;box.appendChild(b);}}
+function openFocus(o){
+ focus=o;focusEnded=false;followSid=o;bcl.add('focus');$('focus').hidden=false;$('wFollow').setAttribute('aria-pressed',true);
+ for(const st of season.storms){const v=st===o;st.line.visible=v;st.marks.visible=v;if(!v){st.ring.visible=false;st.lab.style.opacity=0;}}
+ $('fName').textContent=nameOf(o);
+ const pk=o.peak,cnt=[...new Set(o.lf.map(l=>l[5]))];
+ $('fSub').textContent=`${REG.sh?`${season.y-1}–${String(season.y).slice(2)} 季`:season.y+' 年'} · ${REG.n.replace(/（.*）/,'')} · 峰值 ${NAMES[SC.lv(pk[3],pk[7])]} ${kmh(pk[3])} km/h${cnt.length?' · 登陆 '+cnt.join('、'):' · 未登陆'}${o.prov?' · 临时数据':''}`;
+ const W=win();wxT.max=W.t1-W.t0;sim=W.t0*36e5;
+ focusBar(o);buildChain(o);$('focus').scrollTop=0;$('fChain').scrollTop=0;o._cur=null;
+ setMult(wxMult);setPlay(true);$('wxTlab').textContent='风暴生命进程';
+ flyTo(o.p[0][2],o.p[0][1],innerWidth<innerHeight?3.2:2.05);
+ HP.textContent=`回放 ${nameOf(o)}：从生成地开始，沿实测路径移动${o.lf.length?'、登陆':''}，直到消散。右侧链路标出了每个关键节点。`;vars();}
+function closeFocus(silent){
+ if(!focus)return;focus=null;bcl.remove('focus');$('focus').hidden=true;
+ if(season)for(const st of season.storms){st.line.visible=true;st.marks.visible=true;}
+ if(season)wxT.max=season.t1-season.t0;
+ $('wxTlab').textContent='风暴季时间轴';
+ if(WX)HP.textContent=hpWx;
+ if(!silent){followSid=null;flyTo(REG.ctr[0],REG.ctr[1],innerWidth<innerHeight?4.6:3.1);}vars();}
+$('fBack').onclick=()=>closeFocus(false);
+$('fReplay').onclick=()=>{if(!focus)return;focusEnded=false;sim=win().t0*36e5;setPlay(true);const o=focus;followSid=o;$('wFollow').setAttribute('aria-pressed',true);flyTo(o.p[0][2],o.p[0][1],innerWidth<innerHeight?3.2:2.05);};
+function fmtDur(h){h=Math.max(0,Math.round(h));const d=Math.floor(h/24),r=h%24;return d?`${d}天${r}小时`:`${r}小时`;}
+function focusUI(){
+ const o=focus,s=o.now,T=sim/36e5,W=win();if($('focus').scrollTop)$('focus').scrollTop=0;
+ $('fNow').style.left=`calc(${Math.max(0,Math.min(1,(T-W.t0)/(W.t1-W.t0)))*100}% - 1px)`;
+ const d=new Date(sim);$('fT').textContent=`${d.getUTCMonth()+1}/${d.getUTCDate()} ${pad(d.getUTCHours())}:00`;
+ let ph,col;
+ if(!s){ph=T<o.p[0][0]?'即将生成':'已消散，回放结束';col='#3a4a6b';}
+ else if(s.after){ph='最后一次记录之后';col='#8fa0b8';}
+ else{const k=SC.lv(s.w,s.cw);col=SC.colors[k];
+  const st=s.nat===2?'热带扰动 · 对流正在组织':s.et>.5?`${NAMES[k]} · 已变性为温带气旋`:`${NAMES[k]} · ${s.trend>2?'正在增强':s.trend<-2?'正在减弱':'强度维持'}`;
+  ph=st+(s.land?' · 位于陆地上':'');}
+ $('fPhase').querySelector('span').textContent=ph;$('fPhase').querySelector('i').style.background=col;
+ $('fW').textContent=s?`${kmh(s.w)} km/h`:'—';
+ $('fP').textContent=s&&s.pr?`${Math.round(s.pr)} hPa`:'—';
+ $('fM').textContent=s&&!s.after?`向${s.dir} ${Math.round(s.spd)} km/h`:'—';
+ $('fD').textContent=fmtDur(Math.max(0,Math.min(T,o.p[o.p.length-1][0])-o.p[0][0]));
+ $('fK').textContent=`${Math.round(s?s.dist:(T<o.p[0][0]?0:o.cum[o.cum.length-1])).toLocaleString('en-US')} km`;
+ let cur=null;for(const e of o.evs)if(e.t<=T+.01)cur=e;
+ for(const e of o.evs){e.btn.className='ev'+(e===cur?' now':e.t>T+.01?' fut':'');}
+ if(cur&&cur!==o._cur){o._cur=cur;const c=$('fChain');c.scrollTop=Math.max(0,cur.btn.offsetTop-c.clientHeight/2+cur.btn.offsetHeight/2);}}
+wxT.addEventListener('input',()=>{dragging=true;focusEnded=false;const W=win();if(W)sim=(W.t0+ +wxT.value)*36e5;});
+['change','pointerup','blur'].forEach(e=>wxT.addEventListener(e,()=>{dragging=false;}));
+tog('wFull',v=>{trU.uFull.value=v?1:0;});
+tog('wIR',v=>{cyU.uIR.value=v?1:0;});
+tog('wNight',v=>{if(WX){uni.dayAll.value=v?0:1;ambient.intensity=v?.1:.75;}});
+tog('wFollow',v=>{if(!v)followSid=null;});
+// subsolar point on/off in storm mode (marker, label, sea glint, clock row); remembered per browser
+try{if(localStorage.getItem('earth.wxSun')==='0')$('wSun').setAttribute('aria-pressed',false);}catch(e){}
+const sunShown=()=>!WX||on('wSun');
+function applySun(){const v=sunShown();ssSprite.visible=v;ssLab.hidden=!v;uni.glint.value=v?1:0;$('ssRow').hidden=!v;}
+tog('wSun',v=>{try{localStorage.setItem('earth.wxSun',v?'1':'0');}catch(e){}applySun();});
+controls.addEventListener('start',()=>{if(WX&&on('wFollow')){$('wFollow').setAttribute('aria-pressed',false);followSid=null;}});
+
+const H1=document.querySelector('h1'),HP=document.querySelector('header p'),h1Day=H1.textContent,hpDay=HP.textContent;
+const hpWx='全球 2017–2026 年的台风、飓风和气旋，按大洲和年份选择。绿圈是生成地，红色菱形是登陆点，× 是消散处。在右侧选一个风暴，可以完整回放它的一生。';
+fillRegions();
+try{const k=localStorage.getItem('earth.wxReg');if(k&&REGIONS.some(r=>r.k===k)){REG=REGIONS.find(r=>r.k===k);$('wxReg').value=k;}}catch(e){}
+function startSeason(){loadRegion(REG.k);}
+function setMode(wx){
+ if(wx===WX)return;WX=wx;bcl.toggle('wx',wx);$('mDay').setAttribute('aria-pressed',!wx);$('mWx').setAttribute('aria-pressed',wx);
+ wxGroup.visible=cyMesh.visible=wx;
+ H1.textContent=wx?'热带气旋路径回放':h1Day;
+ HP.textContent=wx?hpWx:hpDay;
+ cities.forEach(c=>{c.lab.hidden=wx;c.m.visible=!wx;});applySun();
+ cloudMat.opacity=wx?.5:.95;
+ if(wx){
+  $('tFollow').setAttribute('aria-pressed',true);
+  uni.dayAll.value=on('wNight')?0:1;ambient.intensity=on('wNight')?.1:.75;
+  startSeason();
+ }else{
+  closeFocus(true);uni.dayAll.value=0;ambient.intensity=.1;clearSeason();season=null;followSid=null;
+  sim=Date.now();setRate(3600);
+ }
+ vars();}
+$('mDay').onclick=()=>setMode(false);$('mWx').onclick=()=>setMode(true);
+
+const _wv=new THREE.Vector3();
+function updateWx(dt){
+ if(!WX||!season)return;
+ const T=sim/36e5;trU.uNow.value=T-season.base;cyU.uTime.value+=dt*(playing?1:.35);
+ let n=0,best=null;const act=[];
+ for(const st of season.storms){
+  const vis=!focus||st===focus;
+  for(const e of st.evs)if(e.mesh){e.mesh.visible=vis&&(e.k==='gn'?(focus?true:T>=e.t&&T<=st.p[st.p.length-1][0]+12):T>=e.t);}
+  if(!vis){st.now=null;st.ring.visible=false;st.lab.style.opacity=0;continue;}
+  const s=stormAt(st,T);st.now=s;
+  if(!s){st.ring.visible=false;st.lab.style.opacity=0;continue;}
+  act.push(st);
+  const k=SC.lv(s.w,s.cw);
+  st.ring.visible=!s.after;onSurface(st.ring,s.lat,s.lon,1.024);
+  const I=Math.max(0,Math.min(1,(s.w-25)/130));
+  st.rm.material.color.set(SC.colors[k]);st.ring.scale.setScalar((1+.18*Math.sin(performance.now()/260))*(.9+1.1*I));
+  st.lab.textContent=`${nameOf(st)} · ${s.nat===2?'扰动':SC.short[k]}`;st.lab.style.borderColor=SC.colors[k];
+  if(s.after)st.lab.style.opacity=0;
+  if(!s.after&&(!best||s.w>best.now.w))best=st;}
+ act.sort((a,b)=>b.now.w-a.now.w);
+ for(const st of act){if(n>=MAXS)break;const s=st.now;
+  const I=Math.max(0,Math.min(1,(s.w-25)/130)),c=ll2v(s.lat,s.lon).normalize();
+  cyU.uS.value[n].set(c.x,c.y,c.z,I);
+  cyU.uP.value[n].set((2.6+6.2*Math.pow(I,.8))*D2R*(1+.3*s.gen),s.w>=64&&s.et<.5?.06-.02*I:0,s.lat>=0?1:-1,st.seed);
+  cyU.uM.value[n].set(Math.sin(s.brg*D2R),Math.cos(s.brg*D2R),s.et,s.gen);
+  cyU.uF.value[n]=s.fade*(s.land?.85:1);n++;}
+ cyU.uN.value=n;
+ if(focus&&!focusEnded&&playing&&T>win().t1){focusEnded=true;setPlay(false);}
+ if(!fly&&on('wFollow')){const tgt=focus?(focus.now?focus:null):(followSid&&followSid.now&&!followSid.now.after)?followSid:best;
+  if(tgt){earth.updateMatrixWorld();_wv.copy(ll2v(tgt.now.lat,tgt.now.lon)).applyMatrix4(earth.matrixWorld).normalize();
+   const d=camera.position.length(),cur=camera.position.clone().normalize();const k=1-Math.exp(-dt*2.5);
+   camera.position.copy(cur.lerp(_wv,k).normalize().multiplyScalar(d));}}}
+const _lp=new THREE.Vector3();
+function placeWxLabels(cdir){
+ const T=sim/36e5;
+ for(const st of season.storms){
+  if(st.now&&!st.now.after){st.ring.getWorldPosition(_lp);place(st.lab,_lp,_lp.clone().normalize().dot(cdir)>.2);}
+  for(const e of st.evs){if(!e.lab)continue;
+   const show=focus===st&&e.mesh&&e.mesh.visible&&(e.k!=='gn'||T<st.p[0][0]+48||T>=st.p[st.p.length-1][0]);
+   if(show){e.mesh.getWorldPosition(_lp);place(e.lab,_lp,_lp.clone().normalize().dot(cdir)>.2);}else e.lab.style.opacity=0;}}}
+function wxUI(){
+ if(!WX||!season)return;const T=sim/36e5;
+ if(!dragging)wxT.value=Math.round(T-win().t0);
+ if(focus)focusUI();
+ const d=new Date(sim);$('wxTv').textContent=`${d.getUTCMonth()+1}月${d.getUTCDate()}日 ${pad(d.getUTCHours())}时`;
+ const sig=season.storms.filter(st=>st.now&&!st.now.after).map(st=>st.id).join();
+ if(sig!==season.sig){season.sig=sig;requestAnimationFrame(()=>{const L=$('storms');L.scrollTo({left:0,top:0,behavior:'instant'});});}
+ for(const st of season.storms){const s=st.now,p=st.p;
+  if(s&&!s.after){const k=SC.lv(s.w,s.cw);st.pill.textContent=s.nat===2?'热带扰动':NAMES[k];st.pill.style.background=SC.colors[k];
+   st.lt.textContent=`${kmh(s.w)} km/h`;st.dl.textContent=`${s.pr?Math.round(s.pr)+' hPa · ':''}向${s.dir} ${Math.round(s.spd)} km/h${s.land?' · 陆上':''}`;st.el.className='ct st on';st.el.style.order=0;}
+  else{const pk=SC.lv(st.peak[3],st.peak[7]);
+   st.pill.textContent=NAMES[pk];st.pill.style.background=SC.colors[pk];st.lt.textContent=`${kmh(st.peak[3])} km/h`;
+   const lfp=[...new Set(st.lf.map(l=>l[5]))];st.dl.textContent=(T<p[0][0]?`${fmtD(p[0][0])}生成`:'已消散')+' · '+(lfp.length?'登陆'+lfp.slice(0,3).join('、')+(lfp.length>3?'等':''):'未登陆');st.el.className='ct st off';st.el.style.order=T<p[0][0]?2:1;}}}
+
+// ---------- Earth interior (cutaway) & dry-ocean relief mode ----------
+// Layer radii: PREM reference model (Dziewonski & Anderson 1981). Temperatures and pressures: commonly cited ranges.
+const LAYERS=[
+ {n:'内核',r0:0,r1:1221,c:'#fff0b0',dep:'5150–6371 km',thk:'半径约 1221 km',T:'约 5000–5400 °C',rho:'12.8–13.1 g/cm³',P:'330–364 GPa',st:'固态',mat:'铁镍合金。温度和太阳表面相当，但压力是海平面的 360 多万倍，铁仍被压成固体。'},
+ {n:'外核',r0:1221,r1:3480,c:'#f5a524',dep:'2891–5150 km',thk:'厚约 2260 km',T:'约 4000–5000 °C',rho:'9.9–12.2 g/cm³',P:'136–330 GPa',st:'液态',mat:'液态铁镍，混有少量硫、氧等轻元素。它的对流像发电机一样产生了地球磁场。'},
+ {n:'下地幔',r0:3480,r1:5711,c:'#c4400f',dep:'660–2891 km',thk:'厚约 2230 km',T:'约 1900–3700 °C',rho:'4.4–5.6 g/cm³',P:'24–136 GPa',st:'固态，以每年几厘米的速度缓慢蠕动',mat:'以布里奇曼石（硅酸盐钙钛矿）为主，是地球体积最大的一层，约占一半。'},
+ {n:'地幔过渡带',r0:5711,r1:5961,c:'#e5652a',dep:'410–660 km',thk:'厚约 250 km',T:'约 1500–1900 °C',rho:'3.7–4.0 g/cm³',P:'14–24 GPa',st:'固态',mat:'橄榄石在高压下变成更致密的瓦兹利石、林伍德石，这些矿物能储存大量的水。'},
+ {n:'上地幔',r0:5961,r1:6336,c:'#ef8b3e',dep:'约 35–410 km',thk:'厚约 375 km',T:'约 500–1500 °C',rho:'3.3–3.5 g/cm³',P:'1–14 GPa',st:'固态；其中的软流圈（约 100–350 km）部分熔融，能缓慢流动',mat:'主要是橄榄岩。最上部和地壳一起组成坚硬的岩石圈，也就是漂移的板块。'},
+ {n:'地壳',r0:6336,r1:6371,c:'#a07a55',dep:'0–35 km（大陆平均，海洋约 7 km）',thk:'大陆 30–70 km，海洋 5–10 km',T:'地表至约 400–900 °C',rho:'2.7–3.0 g/cm³',P:'0–1 GPa',st:'固态岩石',mat:'大陆地壳以花岗岩类为主，较轻较厚；海洋地壳以玄武岩为主，较重较薄。'}];
+const BOUNDS=[['莫霍面','地壳与地幔的分界','约 35 km'],['古登堡面','地幔与外核的分界（核幔边界）','2891 km'],['莱曼面','外核与内核的分界','5150 km']];
+const CRUST_X=3; // crust drawn 3x thicker so it can be seen
+const vb=[1221,3480,5711,5961,6371-35*CRUST_X,6371].map(r=>r/6371);
+const TRENCHES=[
+ ['马里亚纳海沟',11.37,142.59,10935,'挑战者深渊，地球最深点'],['汤加海沟',-23.26,-174.73,10800,''],['菲律宾海沟',10.0,126.7,10540,''],
+ ['克马德克海沟',-31.88,-177.3,10047,''],['伊豆-小笠原海沟',29.2,142.8,9780,''],['千岛-堪察加海沟',44.1,150.6,9600,''],
+ ['日本海沟',38.0,144.0,8412,''],['波多黎各海沟',19.7,-66.7,8376,'大西洋最深处'],['南桑威奇海沟',-55.7,-26.3,8265,''],
+ ['秘鲁-智利海沟',-23.4,-71.6,8065,''],['阿留申海沟',51.2,-174.0,7679,''],['爪哇海沟',-10.3,110.0,7290,'印度洋最深处']];
+const RIDGES=[['大西洋中脊',22,-45],['东太平洋海隆',-12,-110],['印度洋中脊',-22,68],['珠穆朗玛峰 8849 m',27.99,86.93]];
+let GEO=false,geoPrevPlay=true,reliefLoading=false;
+Object.assign(uni,{reliefMap:{value:null},reliefOK:{value:0},uDry:{value:0},uExag:{value:15},uCut:{value:0}});
+
+// ---- cutaway caps: three quarter-discs closing the removed octant (x>0, y>0, z>0 in globe space) ----
+const capU={uB:{value:vb},uCol:{value:LAYERS.map(l=>new THREE.Color(l.c))},uSel:{value:-1},uTime:{value:0},sunDir:{value:sun}};
+const capMat=new THREE.ShaderMaterial({uniforms:capU,side:THREE.DoubleSide,extensions:{derivatives:true},
+ vertexShader:`varying vec3 vLp;varying vec3 vNw;void main(){vLp=position;vNw=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`precision highp float;uniform float uB[6];uniform vec3 uCol[6];uniform float uSel;uniform float uTime;uniform vec3 sunDir;varying vec3 vLp;varying vec3 vNw;
+ float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n3(p);p*=2.03;a*=.5;}return s/.9375;}
+ void main(){
+  float r=length(vLp);if(r>1.)discard;
+  float prev=0.,b0=0.,b1=uB[0],idx=0.;vec3 c=uCol[0];
+  for(int i=0;i<6;i++){if(r>prev&&r<=uB[i]){c=uCol[i];b0=prev;b1=uB[i];idx=float(i);}prev=uB[i];}
+  float t=(r-b0)/max(b1-b0,1e-4);
+  c*=mix(1.22,.86,t);
+  float n;
+  if(idx<.5){n=fbm(vLp*14.);c+=vec3(1.,.95,.7)*.35*(1.-r/uB[0]);}
+  else if(idx<1.5){float a=atan(vLp.y+vLp.z,vLp.x+vLp.z*.5);n=fbm(vec3(r*9.,a*2.+uTime*.15,uTime*.05));}
+  else if(idx<4.5){n=fbm(vLp*7.+vec3(0.,uTime*.02,0.));n=mix(n,fbm(vec3(r*30.,vLp.x*3.,vLp.y*3.)),.35);}
+  else n=fbm(vLp*40.);
+  c*=.8+.38*n;
+  float fw=fwidth(r)*1.3,ln=0.;
+  for(int i=0;i<5;i++){ln=max(ln,1.-smoothstep(0.,fw,abs(r-uB[i])));}
+  c=mix(c,vec3(.1,.06,.04),ln*.85);
+  if(uSel>-.5&&abs(uSel-idx)>.1)c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.25)*.42;
+  float sh=.8+.22*max(dot(normalize(vNw),sunDir),0.);
+  gl_FragColor=vec4(c*sh,1.);}`});
+const interior=new THREE.Group();interior.visible=false;earth.add(interior);
+function cap(map){const g=new THREE.CircleGeometry(1,160,0,Math.PI/2),P=g.attributes.position;
+ for(let i=0;i<P.count;i++){const v=map(P.getX(i),P.getY(i));P.setXYZ(i,v[0],v[1],v[2]);}
+ g.computeVertexNormals();return new THREE.Mesh(g,capMat);}
+interior.add(cap((u,v)=>[u,v,0]),cap((u,v)=>[0,v,u]),cap((u,v)=>[u,0,v]));
+
+// ---- labels ----
+const geoLabs=[];
+function glab(text,cls,local,normal){const el=mkLab(text,cls);el.style.opacity=0;geoLabs.push({el,local,normal,kind:cls});return el;}
+const mid=i=>((i?vb[i-1]:0)+vb[i])/2;
+const onZ=(r,a)=>new THREE.Vector3(r*Math.cos(a),r*Math.sin(a),0),onX=(r,a)=>new THREE.Vector3(0,r*Math.sin(a),r*Math.cos(a)),onY=(r,a)=>new THREE.Vector3(r*Math.cos(a),0,r*Math.sin(a));
+const NZ=new THREE.Vector3(0,0,1),NX=new THREE.Vector3(1,0,0),NY=new THREE.Vector3(0,1,0),A45=Math.PI/4;
+[[0,onZ(mid(0)*.55,A45),NZ],[1,onZ(mid(1),A45),NZ],[2,onZ(mid(2),A45),NZ],[3,onY(mid(3),.55),NY],[4,onX(mid(4),1.05),NX],[5,onX(.997,.45),NX]]
+ .forEach(([i,p,nrm])=>glab(LAYERS[i].n,'geol l'+i,p,nrm));
+const trLabs=TRENCHES.map(t=>({t,el:(()=>{const e=mkLab(`${t[0]} · 约 ${t[3].toLocaleString('en-US')} m`,'geot');e.style.opacity=0;return e;})()}));
+const rgLabs=RIDGES.map(t=>({t,el:(()=>{const e=mkLab(t[0],'geor');e.style.opacity=0;return e;})()}));
+
+// ---- side card ----
+(function(){const box=$('geoLayers');box.innerHTML='';
+ LAYERS.slice().reverse().forEach(l=>{const i=LAYERS.indexOf(l);const b=document.createElement('button');b.className='lay';b.dataset.i=i;
+  b.innerHTML=`<i style="background:${l.c}"></i><b></b><em class="num"></em><div class="ld"></div>`;
+  b.querySelector('b').textContent=l.n;b.querySelector('em').textContent=l.dep.replace(/（.*）/,'');
+  const d=b.querySelector('.ld');[['深度',l.dep],['厚度',l.thk],['温度',l.T],['密度',l.rho],['压力',l.P],['状态',l.st]].forEach(([k,v])=>{const r=document.createElement('div');r.innerHTML='<span></span><span></span>';r.children[0].textContent=k;r.children[1].textContent=v;d.appendChild(r);});
+  const m=document.createElement('p');m.textContent=l.mat;d.appendChild(m);
+  b.onclick=()=>selLayer(capU.uSel.value===i?-1:i);box.appendChild(b);});
+ const bd=$('geoBounds');bd.innerHTML='';BOUNDS.forEach(([n,w,dd])=>{const r=document.createElement('div');r.innerHTML='<b></b><span></span>';r.children[0].textContent=`${n} · ${dd}`;r.children[1].textContent=w;bd.appendChild(r);});})();
+function selLayer(i){capU.uSel.value=i;document.querySelectorAll('#geoLayers .lay').forEach(b=>b.classList.toggle('sel',+b.dataset.i===i));}
+
+// ---- controls ----
+function ensureRelief(){
+ if(uni.reliefOK.value||reliefLoading)return;reliefLoading=true;status.style.opacity=1;status.textContent='正在加载海底地形…';
+ new THREE.TextureLoader().load('relief.png',t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;uni.reliefMap.value=t;uni.reliefOK.value=1;status.style.opacity=0;},undefined,()=>{status.textContent='海底地形数据加载失败。';});
+ const big=!matchMedia('(pointer:coarse)').matches;globe.geometry.dispose();globe.geometry=new THREE.SphereGeometry(1,big?720:400,big?360:200);}
+function applyGeo(){const cut=on('gCut'),dry=on('gDry');
+ interior.visible=GEO&&cut;uni.uCut.value=GEO&&cut?1:0;uni.uDry.value=GEO&&dry?1:0;
+ if(GEO&&dry)ensureRelief();$('gExL').hidden=!dry;$('geoDepth').hidden=!dry;}
+tog('gCut',applyGeo);tog('gDry',applyGeo);tog('gTr');
+$('gEx').oninput=e=>{uni.uExag.value=+e.target.value;$('gExV').textContent=e.target.value+'×';};
+const H1g='地球内部与海底地形',HPg='切开地球的一角，看从地壳到内核的六个圈层；点右侧的圈层查看温度、密度和压力。打开「去掉海水」可以看到没有海水时的海底：海沟、洋脊和大陆架。';
+function setGeo(v){
+ if(v===GEO)return;GEO=v;bcl.toggle('geo',v);
+ if(v){geoPrevPlay=playing;setPlay(false);uni.dayAll.value=1;ambient.intensity=.75;clouds.visible=false;
+  cities.forEach(c=>{c.lab.hidden=true;c.m.visible=false;});ssSprite.visible=false;ssLab.hidden=true;$('pop').hidden=true;pin.visible=false;
+  H1.textContent=H1g;HP.textContent=HPg;applyGeo();
+  flyTo(35.26,-45,innerWidth<innerHeight?4.4:3.05);
+ }else{interior.visible=false;uni.uCut.value=0;uni.uDry.value=0;uni.dayAll.value=0;ambient.intensity=.1;
+  clouds.visible=on('tCloud')&&!!cloudMat.map;cities.forEach(c=>{c.lab.hidden=false;c.m.visible=true;});applySun();
+  geoLabs.concat(trLabs,rgLabs).forEach(o=>o.el.style.opacity=0);
+  H1.textContent=h1Day;HP.textContent=hpDay;sim=Date.now();setPlay(true);}
+ vars();}
+function modeBtns(){$('mDay').setAttribute('aria-pressed',!WX&&!GEO);$('mWx').setAttribute('aria-pressed',WX);$('mGeo').setAttribute('aria-pressed',GEO);}
+$('mDay').onclick=()=>{setGeo(false);setMode(false);modeBtns();};
+$('mWx').onclick=()=>{setGeo(false);setMode(true);modeBtns();};
+$('mGeo').onclick=()=>{if(WX)setMode(false);setGeo(true);modeBtns();};
+
+function updateGeo(dt){if(!GEO)return;capU.uTime.value+=dt;if(pin.visible)pin.visible=false;}
+const _g1=new THREE.Vector3(),_g2=new THREE.Vector3();
+function placeGeoLabels(cdir){
+ if(!GEO)return;const cut=on('gCut'),dry=on('gDry')&&uni.reliefOK.value,ex=uni.uExag.value;
+ for(const o of geoLabs){if(!cut){o.el.style.opacity=0;continue;}
+  _g1.copy(o.local).applyMatrix4(earth.matrixWorld);_g2.copy(o.normal).applyQuaternion(earth.quaternion);
+  place(o.el,_g1,_g2.dot(_g1.clone().sub(camera.position).negate().normalize())>.08);}
+ const inCut=v=>cut&&v.x>0&&v.y>0&&v.z>0;
+ for(const o of trLabs.concat(rgLabs)){const [n,la,lo,dep]=o.t;
+  if(!dry||!on('gTr')){o.el.style.opacity=0;continue;}
+  const loc=ll2v(la,lo,1+(dep&&o.el.classList.contains('geot')?-Math.min(dep,8000)*ex/6371000:.002));
+  if(inCut(loc)){o.el.style.opacity=0;continue;}
+  _g1.copy(loc).applyMatrix4(earth.matrixWorld);place(o.el,_g1,_g1.clone().normalize().dot(cdir)>.25);}}
+
+// ---------- per-frame ----------
+resize();
+const tmp=new THREE.Vector3(),cdir=new THREE.Vector3(),sunLocal=new THREE.Vector3();
+function place(el,v,vis){const s=v.clone().project(camera);el.style.opacity=vis?1:0;el.style.translate=`${(s.x+1)/2*innerWidth}px ${(1-s.y)/2*innerHeight}px`;}
+let lastUI=0;
+function updateUI(S){
+ const d=new Date(sim);
+ $('utc').textContent=`${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`+(live?`:${pad(d.getUTCSeconds())}`:'');$('liveTag').hidden=!live;fillPop(S);
+ $('date').textContent=`${d.getUTCFullYear()}年${d.getUTCMonth()+1}月${d.getUTCDate()}日`;
+ const where=Math.abs(S.dec)>22.8?(S.dec>0?'，北回归线附近':'，南回归线附近'):Math.abs(S.dec)<1?'，赤道附近':'';
+ $('ss').textContent=fmtLL(S.dec,S.lon)+where;
+ if(!dragging)tod.value=d.getUTCHours()*60+d.getUTCMinutes();
+ $('todv').textContent=`${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+ for(const s of seasonBtns){const t=Date.UTC(d.getUTCFullYear(),s.mo,s.da);s.b.setAttribute('aria-pressed',Math.abs(sim-t)<2*864e5);}
+ const td=Math.tan(S.dec*D2R);
+ for(const c of cities){
+  const v=ll2v(c.la,c.lo).normalize();const el=Math.asin(Math.max(-1,Math.min(1,v.dot(sunLocal))))/D2R;
+  // local solar hour angle: 0 at noon
+  let ha=((c.lo-S.lon+540)%360)-180;
+  const sd=Math.sin(S.dec*D2R),cd=Math.cos(S.dec*D2R),x=(Math.sin(-.833*D2R)-Math.sin(c.la*D2R)*sd)/(Math.cos(c.la*D2R)*cd),len=x<=-1?24:x>=1?0:2*Math.acos(x)/D2R/15;
+  let st,cls;
+  if(el>-.833){st='白天';cls='p-day';}else if(el>-6){st=Math.abs(ha)>150?'白夜':ha<0?'黎明':'黄昏';cls='p-dawn';}else{st='黑夜';cls='p-night';}
+  c.pill.textContent=st;c.pill.className='pill '+cls;
+  c.lt.textContent=c.fmt?c.fmt.format(d):'';
+  const hh=Math.floor(len),mm=Math.round((len-hh)*60);
+  c.dl.textContent=len>=24?'今日极昼':len<=0?'今日极夜':`昼长 ${hh}小时${pad(mm)}分`;
+  // 24h bar centred on local solar midnight..midnight; daylight band around noon
+  c.bi.style.left=(50-len/48*100)+'%';c.bi.style.width=(len/24*100)+'%';
+  c.bs.style.left=`calc(${(ha/360+.5)*100}% - 1px)`;
+ }}
+
+const clock=new THREE.Clock();
+function loop(){
+ const dt=Math.min(clock.getDelta(),.1);
+ if(live&&playing)sim=Date.now();else if(playing&&!dragging)sim+=dt*1000*rate;
+ const S=solar(sim);
+ sun.set(Math.cos(S.dec*D2R)*SH.x,Math.sin(S.dec*D2R),Math.cos(S.dec*D2R)*SH.z);
+ dl.position.copy(sun).multiplyScalar(10);
+ earth.rotation.y=az(SH)-az(ll2v(0,S.lon));
+ const dRot=prevRot===null?0:earth.rotation.y-prevRot;prevRot=earth.rotation.y;
+ if(fly){fly.t=Math.min(fly.t+dt/1.4,1);const k=fly.t<.5?4*fly.t**3:1-(-2*fly.t+2)**3/2;
+  const q=new THREE.Quaternion().setFromUnitVectors(fly.from,fly.to);const qi=new THREE.Quaternion().slerp(q,k);
+  camera.position.copy(fly.from).applyQuaternion(qi).multiplyScalar(lerp(fly.d0,fly.d1,k)).applyAxisAngle(Y,earth.rotation.y);
+  if(fly.t>=1)fly=null;}
+ else if(on('tFollow')&&dRot)camera.position.applyAxisAngle(Y,dRot);
+ cloudOff+=dt*(playing?Math.min(rate,3600)/3600*.02:.004);clouds.rotation.y=cloudOff;
+ ssSprite.position.copy(sun).multiplyScalar(1.02);
+ updateWx(dt);updateGeo(dt);
+ if(Math.abs(vo.x-vo.tx)+Math.abs(vo.y-vo.ty)>.3){const k=1-Math.exp(-dt*8);vo.x+=(vo.tx-vo.x)*k;vo.y+=(vo.ty-vo.y)*k;applyVO();}
+ if(lightsDirty)drawLights();
+ controls.update();
+ renderer.render(scene,camera);
+ earth.updateMatrixWorld();cdir.copy(camera.position).normalize();
+ sunLocal.copy(sun).applyAxisAngle(Y,-earth.rotation.y);
+ if(!WX)for(const c of cities){c.m.getWorldPosition(tmp);place(c.lab,tmp,tmp.clone().normalize().dot(cdir)>.25);}
+ if(sunShown())place(ssLab,ssSprite.position,sun.dot(cdir)>.25);
+ if(WX&&season)placeWxLabels(cdir);
+ placeGeoLabels(cdir);
+ placePop();
+ const now=performance.now();if(now-lastUI>100){lastUI=now;updateUI(S);wxUI();}
+ requestAnimationFrame(loop);}
+loop();
+status.textContent='正在绘制地表与云层…';
+setTimeout(()=>{try{build();status.style.opacity=0;}catch(e){status.textContent='地表贴图生成失败：'+e.message;}},60);
+}
+}
+</script>
+</body>
+</html>
