@@ -60,6 +60,12 @@ h1{margin:10px 0 0;font-size:clamp(26px,3.2vw,38px);line-height:1.18;font-weight
 header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
 .hd-keys{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12px;color:var(--dim)}
 .hd-keys kbd{font:500 10px/1 "Orbitron",monospace;letter-spacing:.08em;color:#bfeaff;border:1px solid var(--cy2);padding:3px 6px;margin-right:6px;background:rgba(98,214,255,.06)}
+.hd-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.hd-modes button{pointer-events:auto;display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border:1px solid rgba(98,214,255,.16);background:rgba(98,214,255,.04);color:#a9bfd8;font:inherit;font-size:12px;line-height:1.45;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);transition:background .2s,border-color .2s,color .2s}
+.hd-modes button:hover{background:rgba(98,214,255,.1);color:#d9f3ff}
+.hd-modes b{font-size:13px;font-weight:600;color:#d9f3ff}.hd-modes b i{font:500 9.5px/1 "Orbitron",monospace;font-style:normal;letter-spacing:.14em;color:rgba(140,215,255,.6);margin-right:6px}
+.hd-modes button[aria-pressed="true"]{border-color:var(--cy);background:rgba(98,214,255,.12);box-shadow:inset 2px 0 0 var(--cy)}
+.noHd .hd-modes button{pointer-events:none}
 #status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--dim);font-size:15px;pointer-events:none;transition:opacity .4s}
 </style>
 <header>
@@ -69,8 +75,13 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
     <div class="hd-meta tech"><span class="md"></span><span class="on">LIVE</span></div>
     <h1>地球自转与昼夜交替</h1>
     <div class="hd-rule"></div>
-    <p>太阳的方向固定，地球自西向东转动。夜晚灯光由人口和当地经济水平共同决定，权重可在右侧面板调节。点“实时”回到此刻，再点地球上任意位置，就能看到那里的当地时间和昼夜。</p>
-    <div class="hd-keys"><span><kbd>H</kbd>隐藏全部面板</span><span><kbd>DRAG</kbd>旋转地球</span><span><kbd>WHEEL</kbd>缩放</span></div>
+    <p>太阳的方向固定，地球自西向东转动，晨昏线随时间和季节移动。在控制台里可以切换季节、调节播放速度，点「实时」回到此刻；夜晚灯光由人口和所在国人均 GDP 共同决定，两者的权重都能调。点地球上任意位置，查看那里的当地时间、太阳高度和日出日落。</p>
+    <div class="hd-modes" role="group" aria-label="切换模式">
+      <button data-m="mDay" aria-pressed="true"><b><i>01</i>昼夜</b><span>自转、季节与夜间灯光</span></button>
+      <button data-m="mWx" aria-pressed="false"><b><i>02</i>热带气旋</b><span>近十年风暴路径回放</span></button>
+      <button data-m="mGeo" aria-pressed="false"><b><i>03</i>地球内部</b><span>圈层剖面与海底地形</span></button>
+    </div>
+    <div class="hd-keys"><span><kbd>H</kbd>隐藏全部面板</span><span><kbd>DRAG</kbd>旋转地球</span><span><kbd>CLICK</kbd>查看地点信息</span><span><kbd>WHEEL</kbd>缩放</span></div>
   </div>
 </header>
 <div id="status">正在加载…</div>
@@ -269,6 +280,7 @@ select.b option{background:#0b1222}
 @media(max-width:860px){
   header{width:min(520px,calc(100vw - 150px))}
   header p{font-size:13.5px;line-height:1.7}
+  .hd-modes span{display:none}
   #side{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:min(54vh,560px)}
   .noSide #side{transform:translateY(calc(100% + 30px))}
   #sideBtn,.noSide #sideBtn{top:14px;right:12px}
@@ -1228,7 +1240,8 @@ function setGeo(v){
   geoLabs.concat(trLabs,rgLabs).forEach(o=>o.el.style.opacity=0);
   H1.textContent=h1Day;HP.textContent=hpDay;sim=Date.now();setPlay(true);}
  vars();}
-function modeBtns(){$('mDay').setAttribute('aria-pressed',!WX&&!GEO);$('mWx').setAttribute('aria-pressed',WX);$('mGeo').setAttribute('aria-pressed',GEO);}
+function modeBtns(){$('mDay').setAttribute('aria-pressed',!WX&&!GEO);$('mWx').setAttribute('aria-pressed',WX);$('mGeo').setAttribute('aria-pressed',GEO);document.querySelectorAll('.hd-modes button').forEach(b=>b.setAttribute('aria-pressed',$(b.dataset.m).getAttribute('aria-pressed')));}
+document.querySelectorAll('.hd-modes button').forEach(b=>b.onclick=()=>$(b.dataset.m).click());
 $('mDay').onclick=()=>{setGeo(false);setMode(false);modeBtns();};
 $('mWx').onclick=()=>{setGeo(false);setMode(true);modeBtns();};
 $('mGeo').onclick=()=>{if(WX)setMode(false);setGeo(true);modeBtns();};
