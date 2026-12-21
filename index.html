@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D 地球</title>
-<meta name="claude:search" content="可交互的 3D 地球：地球自转与昼夜交替，晨昏线扫过各大洲，夜间城市灯光按人口和人均 GDP 加权，可调权重；点任意位置看当地时间与日出日落。另有热带气旋模式：按大洲和年份选择全球 2017–2026 年的台风、飓风和气旋，回放从生成、移动、登陆到消散的完整路径，带螺旋云系和风眼。还有地球内部模式：切开一角看六个圈层，并可去掉海水查看海沟和洋脊。类似地球仪、昼夜地图、飓风路径图。">
+<meta name="claude:search" content="可交互的 3D 地球：地球自转与昼夜交替，晨昏线扫过各大洲，夜间城市灯光按人口和人均 GDP 加权，可调权重；点任意位置看当地时间与日出日落；可打开潮汐，看月球和太阳引起的潮峰、月相和大潮小潮。另有热带气旋模式：按大洲和年份选择全球 2017–2026 年的台风、飓风和气旋，回放从生成、移动、登陆到消散的完整路径，带螺旋云系和风眼。还有地球内部模式：切开一角看六个圈层，并可去掉海水查看海沟和洋脊。类似地球仪、昼夜地图、飓风路径图。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -75,7 +75,7 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
     <div class="hd-meta tech"><span class="md"></span><span class="on">LIVE</span></div>
     <h1>地球自转与昼夜交替</h1>
     <div class="hd-rule"></div>
-    <p>太阳的方向固定，地球自西向东转动，晨昏线随时间和季节移动。在控制台里可以切换季节、调节播放速度，点「实时」回到此刻；夜晚灯光由人口和所在国人均 GDP 共同决定，两者的权重都能调。点地球上任意位置，查看那里的当地时间、太阳高度和日出日落。</p>
+    <p>太阳的方向固定，地球自西向东转动，晨昏线随时间和季节移动。在控制台里可以切换季节、调节播放速度，点「实时」回到此刻；夜晚灯光由人口和所在国人均 GDP 共同决定，两者的权重都能调。点地球上任意位置，查看那里的当地时间、太阳高度和日出日落。打开「潮汐」，可以看到月球和太阳把海面拉出的两个潮峰。</p>
     <div class="hd-modes" role="group" aria-label="切换模式">
       <button data-m="mDay" aria-pressed="true"><b><i>01</i>昼夜</b><span>自转、季节与夜间灯光</span></button>
       <button data-m="mWx" aria-pressed="false"><b><i>02</i>热带气旋</b><span>近十年风暴路径回放</span></button>
@@ -111,6 +111,7 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
   <div class="dt num" id="pDt"></div>
   <div class="rw"><span>状态</span><span><span class="pill" id="pSt"></span> <span class="num" id="pEl"></span></span></div>
   <div class="rw"><span>日出 / 日落</span><b class="num" id="pRs" style="font-weight:500"></b></div>
+  <div class="rw" id="pTdR" hidden><span>平衡潮高</span><b class="num" id="pTd" style="font-weight:500"></b></div>
   <div class="note" id="pNote"></div>
 </div>
 
@@ -264,6 +265,15 @@ select.b option{background:#0b1222}
 .dlab{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);padding:0 8px}
 .gnote{line-height:1.5;margin-top:4px}
 #gExL[hidden]{display:none!important}
+/* tides */
+.tdg{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px 10px;padding:10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.tdg b{display:block;font-size:14px;font-weight:500;white-space:nowrap}
+#tdTy.spring{color:#7fe6ff}#tdTy.neap{color:#b9a6ff}
+.tdleg{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--dim)}.tdleg[hidden],#tdHint[hidden]{display:none}
+.tdleg i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#6a4cff,#1c2c55 38%,#14506a 52%,#2fd6ff)}
+#tideNote{font-size:12.5px;color:var(--dim);line-height:1.6;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:10px 12px}#tideNote[hidden]{display:none}#tideNote b{color:var(--ink);font-weight:500}
+.lab.moon{border-color:rgba(170,210,255,.9);color:#d8ecff}
+#pop .rw[hidden]{display:none}
 .lab.geol{font-size:13px;background:rgba(10,6,4,.7);border-color:rgba(255,220,170,.55);transform:translate(-50%,-50%)}
 .lab.geot{font-size:12px;border-color:rgba(160,180,255,.6);background:rgba(8,10,24,.72);transform:translate(-50%,-140%)}
 .lab.geor{font-size:12px;border-color:rgba(255,255,255,.35);background:rgba(8,10,24,.6);transform:translate(-50%,-140%)}
@@ -327,6 +337,7 @@ select.b option{background:#0b1222}
       <div class="chips">
         <button class="b" id="tFollow" aria-pressed="true">视角随地球转</button>
         <button class="b day-only" id="tTerm" aria-pressed="true">晨昏线</button>
+        <button class="b day-only" id="tTide" aria-pressed="false" title="在海面上显示月球和太阳引起的潮峰与潮谷">潮汐</button>
         <button class="b" id="tCloud" aria-pressed="true">云层</button>
         <button class="b" id="tAtmo" aria-pressed="true">大气</button>
         <button class="b wx-only" id="wFollow" aria-pressed="true">跟随风暴</button>
@@ -344,6 +355,18 @@ select.b option{background:#0b1222}
     <section class="sec day-only">
       <div class="sh">季节<em>SEASON</em></div>
       <div class="chips" id="seasons"></div>
+    </section>
+
+    <section class="sec day-only" id="tideSec">
+      <div class="sh">潮汐<em>TIDES</em><button class="b" id="tdInfo" aria-expanded="false" aria-controls="tideNote">原理</button></div>
+      <div class="tdg">
+        <div><span class="k">月相</span><b id="tdPh">—</b></div>
+        <div><span class="k">潮型</span><b id="tdTy">—</b></div>
+        <div><span class="k">月下点</span><b class="num" id="tdLL">—</b></div>
+      </div>
+      <div class="tdleg" id="tdLeg" hidden><span>低潮</span><i></i><span>高潮</span></div>
+      <div class="k" id="tdHint">在「显示」里打开「潮汐」，海面会按潮高着色，每 5 厘米一条等高线。</div>
+      <div id="tideNote" hidden>图上是<b>平衡潮</b>：假设地球全被海水覆盖、海水能立即响应时，月球和太阳的引潮力让海面形成的形状。朝向月球和背向月球的两侧各鼓起一个潮峰，地球自转一圈要经过两次，所以多数地方一天涨落两次。新月和满月时日月引潮力叠加，潮差最大，叫<b>大潮</b>；上弦和下弦月时互相抵消，叫<b>小潮</b>。月球离地球越近，潮也越强。<br>真实海岸的潮汐还受海底地形、海岸形状和海水惯性影响，高潮时刻常会推迟几个小时，潮差也可能大得多（加拿大芬迪湾可达 16 米），不能代替当地潮汐表。</div>
     </section>
 
     <section class="sec day-only">
@@ -467,13 +490,13 @@ addEventListener('resize',resize);resize();
  scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:.22,vertexColors:true,transparent:true,opacity:.85})));}
 
 const earth=new THREE.Group();scene.add(earth);
-const uni={topoMap:{value:null},topoOK:{value:0},landOK:{value:0},landMap:{value:null},dayMap:{value:null},nightMap:{value:null},sunDir:{value:sun},term:{value:1},ready:{value:0},lights:{value:0},expo:{value:1/.142},dayAll:{value:0},glint:{value:1}};
+const uni={topoMap:{value:null},topoOK:{value:0},landOK:{value:0},landMap:{value:null},dayMap:{value:null},nightMap:{value:null},sunDir:{value:sun},term:{value:1},ready:{value:0},lights:{value:0},expo:{value:1/.142},dayAll:{value:0},glint:{value:1},uTide:{value:0},moonDir:{value:new THREE.Vector3(0,0,1)},tideM:{value:53.5},tideS:{value:24.6}};
 const earthMat=new THREE.ShaderMaterial({uniforms:uni,
 vertexShader:`uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;
 varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
 float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
 void main(){vUv=uv;vLoc=position;vec3 pos=position;if(uDry>.5&&reliefOK>.5)pos*=1.+relH(uv)*uExag/6371000.;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(pos,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-fragmentShader:`uniform sampler2D topoMap;uniform float topoOK;uniform float landOK;uniform sampler2D landMap;uniform sampler2D dayMap;uniform sampler2D nightMap;uniform vec3 sunDir;uniform float term;uniform float ready;uniform float lights;uniform float expo;uniform float dayAll;uniform float glint;uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;uniform float uCut;
+fragmentShader:`uniform sampler2D topoMap;uniform float topoOK;uniform float landOK;uniform sampler2D landMap;uniform sampler2D dayMap;uniform sampler2D nightMap;uniform vec3 sunDir;uniform float term;uniform float ready;uniform float lights;uniform float expo;uniform float dayAll;uniform float glint;uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;uniform float uCut;uniform float uTide;uniform vec3 moonDir;uniform float tideM;uniform float tideS;
 varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
 float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
 vec3 floorCol(float d){vec3 c=mix(vec3(.72,.64,.5),vec3(.62,.54,.44),smoothstep(0.,1500.,d));c=mix(c,vec3(.53,.47,.41),smoothstep(1500.,4000.,d));
@@ -508,6 +531,17 @@ void main(){
  vec3 H=normalize(sunDir+V);
  col+=pow(max(dot(N,H),0.),55.)*ocean*.75*smoothstep(-.05,.15,d)*vec3(1.,.93,.8)*glint;
  col+=exp(-d*d*70.)*vec3(.5,.18,.04)*.22*(1.-dayAll);
+ if(uTide>.5&&ocean>.01){
+  // equilibrium tide: lunar + solar degree-2 potential, in cm
+  float cm=dot(N,moonDir),cs=dot(N,sunDir);
+  float th=tideM*(cm*cm-1./3.)+tideS*(cs*cs-1./3.);
+  float hn=clamp(th/36.,-1.,1.);
+  vec3 tc=hn>0.?vec3(.2,.88,1.):vec3(.5,.32,1.);
+  float ls=.75+.25*smoothstep(-.2,.3,d);
+  col=mix(col,col*.5+tc*(.06+.55*abs(hn))*ls,ocean*.9);
+  float q=th/5.;float ln=1.-smoothstep(0.,fwidth(q)*1.3,abs(fract(q+.5)-.5));
+  float z=1.-smoothstep(0.,fwidth(th)*1.6,abs(th));
+  col+=(ln*(.05+.12*abs(hn))+z*.2)*ocean*mix(tc,vec3(1.),.4)*ls;}
  vec3 nl=vec3(0.);
  if(lights>1.5){float L=texture2D(nightMap,vUv).r*expo;float v=pow(clamp(1.-exp(-L*2.2),0.,1.),.9);nl=vec3(v,pow(v,1.15)*.8,pow(v,1.6)*.52);}
  else if(lights>.5)nl=min(texture2D(nightMap,vUv).rgb*expo*.142,vec3(1.));
@@ -534,6 +568,12 @@ const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=12
  r.addColorStop(0,'rgba(255,250,220,1)');r.addColorStop(.2,'rgba(255,215,120,.9)');r.addColorStop(1,'rgba(255,170,60,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
 const ssSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
 ssSprite.scale.set(.12,.12,1);scene.add(ssSprite);
+// sub-lunar point marker (tide mode)
+const moonTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,0,64,64,64);
+ r.addColorStop(0,'rgba(240,248,255,1)');r.addColorStop(.22,'rgba(170,210,255,.85)');r.addColorStop(1,'rgba(110,160,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
+const moonSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+moonSprite.scale.set(.1,.1,1);moonSprite.visible=false;scene.add(moonSprite);
+const moonDir=uni.moonDir.value;
 
 function ll2v(lat,lon,r=1){const ph=(lon+180)/360*Math.PI*2,th=(90-lat)/180*Math.PI;return new THREE.Vector3(-Math.cos(ph)*Math.sin(th)*r,Math.cos(th)*r,Math.sin(ph)*Math.sin(th)*r);}
 const az=v=>Math.atan2(v.x,v.z);
@@ -547,11 +587,31 @@ function solar(ms){
  const utcMin=d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60+d.getUTCMilliseconds()/6e4;
  let lon=-(utcMin+eot-720)/4;lon=((lon+540)%360)-180;
  return {dec,lon,eot};}
+// ---------- lunar position (low-precision series, ~0.3° accuracy) ----------
+function lunar(ms){
+ const d=ms/864e5-10957.5,r=D2R,s=x=>Math.sin(x*r),c=x=>Math.cos(x*r); // days since J2000.0
+ const L=218.316+13.176396*d,M=134.963+13.064993*d,F=93.272+13.22935*d,Dm=297.85+12.190749*d,Ms=357.529+.98560028*d;
+ const lam=(L+6.289*s(M)+1.274*s(2*Dm-M)+.658*s(2*Dm)+.214*s(2*M)-.186*s(Ms)-.114*s(2*F))*r,bet=5.128*s(F)*r;
+ const dist=385001-20905*c(M)-3699*c(2*Dm-M)-2956*c(2*Dm);
+ const eps=(23.439-4e-7*d)*r;
+ const ra=Math.atan2(Math.sin(lam)*Math.cos(eps)-Math.tan(bet)*Math.sin(eps),Math.cos(lam));
+ const dec=Math.asin(Math.sin(bet)*Math.cos(eps)+Math.cos(bet)*Math.sin(eps)*Math.sin(lam));
+ const gmst=280.46061837+360.98564736629*d;
+ const lon=((ra/r-gmst)%360+540)%360-180;
+ const ls=280.46+.9856474*d+1.915*s(Ms)+.02*s(2*Ms);  // solar ecliptic longitude
+ const el=((lam/r-ls)%360+360)%360;                     // elongation: 0 new, 180 full
+ return {dec:dec/r,lon,dist,el};}
+// equilibrium tide height (cm) at a place: lunar + solar degree-2 terms
+const TIDE_M=53.5,TIDE_S=24.6;
+function tideAt(lat,lon,ms){const S=solar(ms),Mo=lunar(ms),v=ll2v(lat,lon).normalize();
+ const cm=v.dot(ll2v(Mo.dec,Mo.lon).normalize()),cs=v.dot(ll2v(S.dec,S.lon).normalize());
+ return TIDE_M*(384400/Mo.dist)**3*(cm*cm-1/3)+TIDE_S*(cs*cs-1/3);}
 
 // ---------- labels, city list ----------
 const labs=$('labels');
 function mkLab(t,cls){const el=document.createElement('div');el.className='lab'+(cls?' '+cls:'');el.textContent=t;labs.appendChild(el);return el;}
 const ssLab=mkLab('太阳直射点','sun');
+const moonLab=mkLab('月下点 · 潮峰','moon');moonLab.hidden=true;
 const cities=CITIES.map(([n,la,lo,tz])=>{
  const m=new THREE.Mesh(new THREE.SphereGeometry(.009,12,8),new THREE.MeshBasicMaterial({color:0xffb547}));
  m.position.copy(ll2v(la,lo,1.003));earth.add(m);
@@ -695,6 +755,11 @@ let sim=Date.now(),rate=3600,playing=true,dragging=false,fly=null,prevRot=null,c
 const on=id=>$(id).getAttribute('aria-pressed')==='true';
 function tog(id,f){const b=$(id);b.onclick=()=>{const v=!on(id);b.setAttribute('aria-pressed',v);f&&f(v);};}
 tog('tFollow');tog('tTerm',v=>{uni.term.value=v?1:0;});tog('tCloud',v=>{clouds.visible=v&&!!cloudMat.map;});tog('tAtmo',v=>{atmo.visible=v;});
+// tides: day mode only; remembered per browser
+try{if(localStorage.getItem('earth.tide')==='1')$('tTide').setAttribute('aria-pressed',true);}catch(e){}
+tog('tTide',v=>{try{localStorage.setItem('earth.tide',v?'1':'0');}catch(e){}if(popAt)fillPop(solar(sim));});
+$('tdInfo').onclick=()=>{const n=$('tideNote'),v=n.hidden;n.hidden=!v;$('tdInfo').setAttribute('aria-expanded',v);};
+const tideShown=()=>on('tTide')&&!WX&&!GEO;
 function setPlay(v){playing=v;if(!v&&typeof unlive==='function')unlive();$('play').setAttribute('aria-pressed',v);$('play').textContent=v?'暂停':'播放';}
 $('play').onclick=()=>setPlay(!playing);
 let live=false;
@@ -767,7 +832,10 @@ function fillPop(S){
  if(x<=-1)$('pRs').textContent='极昼，太阳不落';else if(x>=1)$('pRs').textContent='极夜，太阳不升';
  else{const H=Math.acos(x)/D2R;let noon=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())+(720-4*lon-S.eot)*6e4;
   while(noon-sim>432e5)noon-=864e5;while(sim-noon>432e5)noon+=864e5;
-  const hm=F(tz,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});$('pRs').textContent=hm.format(new Date(noon-H*24e4))+' / '+hm.format(new Date(noon+H*24e4));}}
+  const hm=F(tz,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});$('pRs').textContent=hm.format(new Date(noon-H*24e4))+' / '+hm.format(new Date(noon+H*24e4));}
+ const ts=tideShown();$('pTdR').hidden=!ts;
+ if(ts){const h=tideAt(lat,lon,sim),dh=tideAt(lat,lon,sim+6e5)-h;
+  $('pTd').textContent=`${h>=0?'+':'−'}${Math.abs(h).toFixed(0)} cm · ${Math.abs(dh)<.05?(h>0?'高潮':'低潮'):dh>0?'涨潮中':'落潮中'}`;}}
 // click (not drag) on the globe
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};});
@@ -1274,7 +1342,12 @@ function updateUI(S){
  if(!dragging)tod.value=d.getUTCHours()*60+d.getUTCMinutes();
  $('todv').textContent=`${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
  for(const s of seasonBtns){const t=Date.UTC(d.getUTCFullYear(),s.mo,s.da);s.b.setAttribute('aria-pressed',Math.abs(sim-t)<2*864e5);}
- const td=Math.tan(S.dec*D2R);
+ {const Mo=lunar(sim),ph=['新月','蛾眉月','上弦月','盈凸月','满月','亏凸月','下弦月','残月'][Math.round(Mo.el/45)%8];
+  $('tdPh').textContent=`${ph} ${Math.round((1-Math.cos(Mo.el*D2R))/2*100)}%`;
+  const c2=Math.cos(2*Mo.el*D2R),ty=$('tdTy');ty.textContent=c2>.5?'大潮':c2<-.5?'小潮':'中潮';ty.className=c2>.5?'spring':c2<-.5?'neap':'';
+  ty.title=c2>.5?'日月引潮力方向一致，潮差大':c2<-.5?'日月引潮力互相垂直，潮差小':'';
+  $('tdLL').textContent=fmtLL(Mo.dec,Mo.lon);
+  const ts=tideShown();$('tdLeg').hidden=!ts;$('tdHint').hidden=ts;}
  for(const c of cities){
   const v=ll2v(c.la,c.lo).normalize();const el=Math.asin(Math.max(-1,Math.min(1,v.dot(sunLocal))))/D2R;
   // local solar hour angle: 0 at noon
@@ -1307,6 +1380,9 @@ function loop(){
  else if(on('tFollow')&&dRot)camera.position.applyAxisAngle(Y,dRot);
  cloudOff+=dt*(playing?Math.min(rate,3600)/3600*.02:.004);clouds.rotation.y=cloudOff;
  ssSprite.position.copy(sun).multiplyScalar(1.02);
+ const tideOn=tideShown();uni.uTide.value=tideOn?1:0;moonSprite.visible=tideOn;moonLab.hidden=!tideOn;
+ if(tideOn){const Mo=lunar(sim);moonDir.copy(ll2v(Mo.dec,Mo.lon)).normalize().applyAxisAngle(Y,earth.rotation.y);
+  uni.tideM.value=TIDE_M*(384400/Mo.dist)**3;moonSprite.position.copy(moonDir).multiplyScalar(1.02);}
  updateWx(dt);updateGeo(dt);
  if(Math.abs(vo.x-vo.tx)+Math.abs(vo.y-vo.ty)>.3){const k=1-Math.exp(-dt*8);vo.x+=(vo.tx-vo.x)*k;vo.y+=(vo.ty-vo.y)*k;applyVO();}
  if(lightsDirty)drawLights();
@@ -1316,6 +1392,7 @@ function loop(){
  sunLocal.copy(sun).applyAxisAngle(Y,-earth.rotation.y);
  if(!WX)for(const c of cities){c.m.getWorldPosition(tmp);place(c.lab,tmp,tmp.clone().normalize().dot(cdir)>.25);}
  if(sunShown())place(ssLab,ssSprite.position,sun.dot(cdir)>.25);
+ if(tideOn)place(moonLab,moonSprite.position,moonDir.dot(cdir)>.25);
  if(WX&&season)placeWxLabels(cdir);
  placeGeoLabels(cdir);
  placePop();
