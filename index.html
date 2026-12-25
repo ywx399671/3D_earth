@@ -111,8 +111,13 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
 #tp .h{display:flex;justify-content:space-between;gap:8px}#tp .nm{font-size:15px;font-weight:700;line-height:1.35}#tp .sub{color:var(--dim);font-size:12px;margin-bottom:6px}
 #tp .x{background:none;border:0;color:var(--dim);font-size:20px;line-height:1;cursor:pointer;width:32px;height:32px;margin:-6px -8px 0 0;flex:none}
 #tp .rw{display:flex;justify-content:space-between;gap:10px;padding:2px 0}#tp .rw span:first-child{color:var(--dim);flex:none}#tp .rw span:last-child{text-align:right}
+#qhud{position:fixed;z-index:3;left:calc(50% - 180px);bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;padding:9px 22px 10px;border-radius:14px;background:rgba(6,12,26,.74);border:1px solid var(--line);pointer-events:none;white-space:nowrap;transition:left .35s ease}
+#qhud[hidden],body:not(.geo) #qhud{display:none}#qhud b{font-size:22px;font-weight:700;line-height:1.35}#qhud span{font-size:12.5px;color:#b9c7dc}
+.noSide #qhud{left:50%}
+@media(max-width:860px){#qhud,.noSide #qhud{left:50%;top:62px;bottom:auto;padding:6px 16px 7px}#qhud b{font-size:17px}}
 #tpNote{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.4}
 </style>
+<div id="qhud" hidden><b class="num" id="qhT"></b><span class="num" id="qhS"></span></div>
 <div id="tp" hidden><div class="h"><div class="nm" id="tpNm"></div><button class="x" id="tpX" aria-label="关闭">×</button></div><div class="sub" id="tpSub"></div><div id="tpRows"></div><div id="tpNote" hidden></div></div>
 <div id="pop" hidden>
   <div class="h"><div><div class="nm" id="pNm"></div><div class="sub num"><span id="pLL"></span><span class="mode" id="pMode"></span></div></div><button class="x" id="pX" aria-label="关闭">×</button></div>
@@ -322,6 +327,17 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
 .qbar{height:10px;border-radius:5px;margin:4px 8px 2px;background:linear-gradient(90deg,#ff5148,#ffb02e 33%,#35d6c4 66%,#6f8dff)}
 .pleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;padding:4px 8px}.pleg i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}
 .tri{display:inline-block;width:12px;height:11px;margin-right:6px;vertical-align:-1px;background:#9eabbd;clip-path:polygon(50% 0,100% 100%,0 100%)}.tri.a{background:linear-gradient(#ff3b1f,#fff5db)}
+#qpBox{display:flex;flex-direction:column;gap:9px}
+#qpPlay{width:58px;min-height:40px;padding:0;flex:none;font-weight:500}.qps{flex:1}.qps>div{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.qps b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qps span{color:var(--dim);white-space:nowrap}
+#qpT{width:100%;height:24px;margin:0;accent-color:var(--acc)}#qpT:disabled{opacity:.4}
+#qpOff{margin-left:auto;align-self:center}#qpOff::after{display:none}
+#qpList{display:flex;flex-direction:column;max-height:252px;overflow:auto;margin:0 -6px;scrollbar-width:thin;scrollbar-color:rgba(140,170,220,.25) transparent}
+.qe{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
+.qe:hover{background:rgba(255,255,255,.05)}.qe[aria-pressed=true]{background:rgba(255,181,71,.13)}.qe[aria-pressed=true] b{color:#ffd08a}
+.qe b{display:block;font-size:13.5px;font-weight:500;line-height:1.4}.qe small{font-size:12px;color:var(--dim)}.qe em{font-style:normal;font-size:12px;color:var(--dim);white-space:nowrap}
+.lab.qev{border-color:rgba(255,120,90,.8);color:#ffe1d6;transform:translate(-50%,calc(-100% - 26px))}
+.lab.qring{width:44px;height:44px;padding:0;border:2px solid #ffb199;background:none;border-radius:50%;transform:translate(-50%,-50%);animation:qring 1.8s ease-out infinite}
+@keyframes qring{from{transform:translate(-50%,-50%) scale(.5)}to{transform:translate(-50%,-50%) scale(1.25);border-color:transparent}}
 .lab.geop{font-size:12px;border-color:rgba(255,255,255,.22);background:rgba(8,10,24,.5);color:#c9d6ea;transform:translate(-50%,-50%)}
 .lab.geod{font-size:11.5px;padding:0 6px;border-color:rgba(255,255,255,.3);background:rgba(8,10,24,.7);transform:translate(-50%,-50%)}
 .lab.geol{font-size:13px;background:rgba(10,6,4,.7);border-color:rgba(255,220,170,.55);transform:translate(-50%,-50%)}
@@ -515,7 +531,14 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
           <div class="mb" id="mb-quake" hidden>
             <div class="gh2">震源深度（按真实比例）</div>
             <div><div class="qbar"></div><div class="dlab"><span>0</span><span>70</span><span>300</span><span>700 km</span></div></div>
-            <div class="k">圆点越大震级越高，点圆点看详情。切到日本、汤加等近景时，切口里只画切面旁约 1100 公里内的地震。</div></div>
+            <div class="k">圆点越大震级越高，点圆点看详情。切到日本、汤加等近景时，切口里只画切面旁约 1100 公里内的地震。</div>
+            <button class="more" id="qpInfo" aria-expanded="false" aria-controls="qpBox">时间回放与著名地震</button>
+            <div id="qpBox" hidden>
+              <div class="prow"><button class="b" id="qpPlay" aria-pressed="false">播放</button><div class="qps"><div><b id="qpNm">全部地震</b><span class="num" id="qpTm"></span></div><input type="range" id="qpT" min="0" max="1000" step="1" value="0" aria-label="地震回放进度" disabled></div></div>
+              <div class="srow"><span class="k">倍速</span><div class="chips" id="qpSpd"></div><button class="more" id="qpOff" hidden>退出回放</button></div>
+              <div id="qpList"></div>
+              <div class="k">余震指震后 30 天内、震中周边 300 公里（8.5 级以上为 800 公里）的 5.5 级以上地震，更小的不在数据里，所以有的地震余震很少。</div>
+            </div></div>
         </section>
         <section class="mod" id="m-plate">
           <div class="mh"><button class="mt" aria-expanded="false" aria-controls="mb-plate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h5l-1.500 3.500L8 9l-1.500 4H2zM10 3h4v10h-4.500l1.500-4-2.500-2.500z"/></svg><span class="mn"><b>板块边界</b><em id="ms-plate"></em></span><i class="chev"></i></button><button class="sw" id="gPl" aria-pressed="true" aria-label="显示板块边界"><i class="tg"></i></button></div>
@@ -1541,25 +1564,29 @@ const ghost=new THREE.Mesh(new THREE.SphereGeometry(1,96,72),new THREE.ShaderMat
 ghost.renderOrder=1;ghost.visible=false;earth.add(ghost);
 
 const tectG=new THREE.Group();tectG.visible=false;earth.add(tectG);
+const QPU={uPlay:{value:0},uT:{value:0},uT0:{value:0},uFl:{value:1}};
 function buildQuakes(j){
  const n=j.n,d=j.d,a=[];let t=0;for(let i=0;i<n;i++){const k=i*5;t+=d[k];a.push([TT0+t*6e4,d[k+1]/100,d[k+2]/100,d[k+3],d[k+4]/10]);}
  a.sort((x,y)=>y[4]-x[4]); // big ones first, so small ones stay visible on top
  const P=new Float32Array(n*3),D=new Float32Array(n),M=new Float32Array(n);
  a.forEach((q,i)=>{const v=ll2v(q[1],q[2],1-q[3]/6371);P.set([v.x,v.y,v.z],i*3);D[i]=q[3];M[i]=q[4];});
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('dep',new THREE.BufferAttribute(D,1));g.setAttribute('mag',new THREE.BufferAttribute(M,1));
+ g.setAttribute('tm',new THREE.BufferAttribute(Float32Array.from(a,q=>(q[0]-TT0)/864e5),1));
  // two passes: quakes in the solid part go before the globe's depth, those in the open wedge after the atmosphere (else its glow bleaches them)
  const m=new THREE.Group();[0,1].forEach(open=>{const o=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,
-  uniforms:Object.assign({uOpen:{value:open},uC:{value:DEPC.map(c=>new THREE.Color(c[1]))}},{uPx:uni.uPx,uCam:uni.uCam,uCut:uni.uCut,uCutM:uni.uCutM,uSlice:uni.uSlice}),
-  vertexShader:`attribute float dep;attribute float mag;uniform float uOpen;uniform vec3 uC[4];uniform float uPx;uniform vec3 uCam;uniform float uCut;uniform mat3 uCutM;uniform float uSlice;varying vec3 vC;varying float vA;
+  uniforms:Object.assign({uOpen:{value:open},uC:{value:DEPC.map(c=>new THREE.Color(c[1]))}},{uPx:uni.uPx,uCam:uni.uCam,uCut:uni.uCut,uCutM:uni.uCutM,uSlice:uni.uSlice},QPU),
+  vertexShader:`attribute float dep;attribute float mag;attribute float tm;uniform float uPlay;uniform float uT;uniform float uT0;uniform float uFl;uniform float uOpen;uniform vec3 uC[4];uniform float uPx;uniform vec3 uCam;uniform float uCut;uniform mat3 uCutM;uniform float uSlice;varying vec3 vC;varying float vA;
   void main(){vec3 k=uCutM*position;bool open=uCut>.5&&k.x>0.&&k.y>0.&&k.z>0.;
    // length of the sight line inside the globe: long means the far side
    vec3 u=position-uCam;float L=length(u);u/=L;float b=dot(uCam,u),h=b*b-dot(uCam,uCam)+1.;float ins=L-(-b-sqrt(max(h,0.)));
    vA=open?1.-smoothstep(uSlice*.85,uSlice,k.z):1.-smoothstep(.22,.34,ins);if(open!=(uOpen>.5))vA=0.;
-   vC=dep<70.?mix(uC[0],uC[1],dep/70.):dep<300.?mix(uC[1],uC[2],(dep-70.)/230.):mix(uC[2],uC[3],clamp((dep-300.)/400.,0.,1.));
+   // replay: hidden until it happens, flashes, then fades (whole record) or stays (single event)
+   float fl=0.;if(uPlay>.5){float age=uT-tm;if(age<0.||tm<uT0)vA=0.;else{fl=exp(-age/uFl);if(uPlay<1.5)vA*=mix(.16,1.,exp(-age/700.));}}
+   vC=dep<70.?mix(uC[0],uC[1],dep/70.):dep<300.?mix(uC[1],uC[2],(dep-70.)/230.):mix(uC[2],uC[3],clamp((dep-300.)/400.,0.,1.));vC=mix(vC,vec3(1.),fl*.65);
    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-   gl_PointSize=vA<.01?0.:2.6*pow(1.72,mag-5.5)*clamp(2.2/L,.75,2.)*uPx+uPx;if(vA<.01)gl_Position=vec4(2.,2.,2.,1.);}`,
+   gl_PointSize=vA<.01?0.:2.6*pow(1.72,mag-5.5)*clamp(2.2/L,.75,2.)*(1.+1.5*fl)*uPx+uPx;if(vA<.01)gl_Position=vec4(2.,2.,2.,1.);}`,
   fragmentShader:`varying vec3 vC;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(mix(vC,vC*.25,smoothstep(.62,.95,r)),vA*.88*(1.-smoothstep(.88,1.,r)));}`}));
- o.frustumCulled=false;o.renderOrder=open?2:-3;m.add(o);});tectG.add(m);tect.q={m,a,P};}
+ o.frustumCulled=false;o.renderOrder=open?2:-3;m.add(o);});tectG.add(m);tect.q={m,a,P};qpEvents();}
 function buildPlates(L){
  const P=[],O=[],S=[],C=[],I=[],seg=[],cols=PLK.map(c=>new THREE.Color(c[1]));
  L.forEach((l,li)=>{const p=l[3];for(let i=0;i<p.length-2;i+=2){const a=ll2v(p[i+1],p[i],1.003),b=ll2v(p[i+3],p[i+2],1.003),n=P.length/3,c=cols[l[0]];
@@ -1597,6 +1624,7 @@ let cutI=0;const cutE=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THR
 const v2ll=v=>{const n=v.clone().normalize();return [Math.asin(n.y)/D2R,((Math.atan2(n.z,-n.x)/D2R+360)%360)-180];};
 const ruler=[0,200,400,600].map(d=>({d,el:(()=>{const e=mkLab(d?`${d} km`:'地表','geod');e.style.opacity=0;return e;})(),loc:new THREE.Vector3()}));
 function setCut(i,move=true){
+ if(qp.fold){qp.fold=false;applyGeo();}
  cutI=i;const c=CUTS[i];tpClose();document.querySelectorAll('#cutBtns button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('cutTx').textContent=c.d;
  const [a,b,s]=cutE;
  if(!c.at){a.set(1,0,0);b.set(0,1,0);s.set(0,0,1);}
@@ -1615,9 +1643,10 @@ CUTS.forEach((c,i)=>{const b=document.createElement('button');b.className='b';b.
 
 function applyTect(){
  const q=GEO&&on('gQk')&&!!tect.q,p=GEO&&on('gPl')&&!!tect.p,v=GEO&&on('gVo')&&!!tect.v;
+ if(!q&&qp.on)qpStop();
  tectG.visible=q||p||v;if(tect.q)tect.q.m.visible=q;if(tect.p)tect.p.m.visible=p;if(tect.v)tect.v.m.visible=v;
  earthMat.depthWrite=!q;gDepth.visible=q;uni.uDim.value=q?1:0;capU.uDim.value=q?1:0;
- ghost.visible=GEO&&on('gCut')&&(q||p||v);
+ ghost.visible=GEO&&cutOn()&&(q||p||v);
  if(GEO&&(on('gQk')||on('gPl')||on('gVo')))loadTect();}
 ['gQk','gPl','gVo'].forEach(id=>tog(id,()=>{tpClose();applyTect();}));
 const plLabs=PLATELAB.map(([n,la,lo])=>({loc:ll2v(la,lo,1.004),el:(()=>{const e=mkLab(n,'geop');e.style.opacity=0;return e;})()}));
@@ -1637,9 +1666,9 @@ const seen=(v,lim)=>(inOpen(v)?cutE[2].dot(v)<uni.uSlice.value:inside(v)<lim)&&!
 function tectPick(mx,my){
  const m=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(earth.matrixWorld),W=innerWidth,H=innerHeight;
  const scr=v=>{_c.copy(v).applyMatrix4(m);return _c.z>1?null:[(_c.x+1)/2*W,(1-_c.y)/2*H];};
- const near=(P,n,rad,lim)=>{let b=-1,bs=1;const v=new THREE.Vector3();for(let i=0;i<n;i++){v.fromArray(P,i*3);const s=scr(v);if(!s)continue;const k=Math.hypot(s[0]-mx,s[1]-my)/rad(i);if(k<bs&&seen(v,lim)){bs=k;b=i;}}return b;};
+ const near=(P,n,rad,lim,ok)=>{let b=-1,bs=1;const v=new THREE.Vector3();for(let i=0;i<n;i++){if(ok&&!ok(i))continue;v.fromArray(P,i*3);const s=scr(v);if(!s)continue;const k=Math.hypot(s[0]-mx,s[1]-my)/rad(i);if(k<bs&&seen(v,lim)){bs=k;b=i;}}return b;};
  if(tect.v&&tect.v.m.visible){const i=near(tect.v.P,tect.v.V.length,()=>9,.05);if(i>=0)return {k:'v',i,loc:new THREE.Vector3().fromArray(tect.v.P,i*3)};}
- if(tect.q&&tect.q.m.visible){const i=near(tect.q.P,tect.q.a.length,i=>Math.max(7,1.3*1.72**(tect.q.a[i][4]-5.5)+4),.28);if(i>=0)return {k:'q',i,loc:new THREE.Vector3().fromArray(tect.q.P,i*3)};}
+ if(tect.q&&tect.q.m.visible){const i=near(tect.q.P,tect.q.a.length,i=>Math.max(7,1.3*1.72**(tect.q.a[i][4]-5.5)+4),.28,qp.on?i=>{const t=tect.q.a[i][0];return t<=qp.t&&t>=qp.t0;}:null);if(i>=0)return {k:'q',i,loc:new THREE.Vector3().fromArray(tect.q.P,i*3)};}
  if(tect.p&&tect.p.m.visible){let b=null,bd=8;for(const [li,p,q] of tect.p.seg){const s=scr(p),e=s&&scr(q);if(!e)continue;const dx=e[0]-s[0],dy=e[1]-s[1],t=Math.max(0,Math.min(1,((mx-s[0])*dx+(my-s[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(s[0]+dx*t-mx,s[1]+dy*t-my);
    if(d<bd){const l=p.clone().lerp(q,t);if(seen(l,.05)){bd=d;b={k:'p',i:li,loc:l};}}}return b;}
  return null;}
@@ -1665,18 +1694,67 @@ function placeTect(){
  const sh=cutI>0&&on('gCut')&&uni.uDim.value>.5;
  for(const r of ruler)put(r.el,r.loc,sh&&cutE[2].dot(camL)>.05);
  const pl=tect.p&&tect.p.m.visible;for(const l of plLabs)put(l.el,l.loc,pl&&seen(l.loc,.03));
+ if(qp.on&&qp.ev){const v=qp.t>=qp.ev.t&&seen(qp.ev.loc,.34);put(qRing,qp.ev.loc,v);put(qLab,qp.ev.loc,v);}
  if(!tpAt)return;_g1.copy(tpAt.loc).applyMatrix4(earth.matrixWorld);const vis=seen(tpAt.loc,.34),s=_g1.project(camera),x=(s.x+1)/2*innerWidth,y=(1-s.y)/2*innerHeight,w=tp.offsetWidth,hh=tp.offsetHeight,below=y-hh-16<8;
  tp.style.translate=`${Math.max(8,Math.min(innerWidth-w-8,x-w/2))}px ${below?y+14:y-hh-14}px`;tp.style.opacity=vis?1:0;tp.style.pointerEvents=vis?'auto':'none';}
+
+// ---- replay: the whole record, or one famous quake and the 30 days after it ----
+const DAY=864e5,qp={fold:false,on:false,play:false,ev:null,t:0,t0:0,t1:1,mul:1};let qpEv=[],qpTimes=[];
+const qRing=mkLab('','qring'),qLab=mkLab('','qev');qRing.style.opacity=qLab.style.opacity=0;
+function qpEvents(){ // main shocks and their later M5.5+ quakes nearby, all from the bundled catalogue
+ const a=tect.q.a;qpTimes=a.map(q=>q[0]).sort((x,y)=>x-y);
+ qpEv=Object.entries(QNAME).map(([d,[m,n]])=>{const i=a.findIndex(q=>q[4]>=m&&new Date(q[0]).toISOString().startsWith(d));if(i<0)return null;const q=a[i],R=q[4]>=8.5?800:300;
+  return {n,q,t:q[0],R,loc:new THREE.Vector3().fromArray(tect.q.P,i*3),after:a.filter(x=>x[0]>q[0]&&x[0]<=q[0]+30*DAY&&km(q[1],q[2],x[1],x[2])<=R).map(x=>x[0]).sort((x,y)=>x-y)};})
+  .filter(Boolean).sort((x,y)=>y.after.length-x.after.length||y.t-x.t);
+ const L=$('qpList');L.innerHTML='';
+ [null].concat(qpEv).forEach(e=>{const b=document.createElement('button');b.className='qe';b.innerHTML='<span><b></b><small class="num"></small></span><em class="num"></em>';b._ev=e;
+  const d=e&&new Date(e.t);b.querySelector('b').textContent=e?e.n:'全部地震';b.querySelector('small').textContent=e?`${d.getUTCFullYear()} 年 ${d.getUTCMonth()+1} 月 · ${e.q[4].toFixed(1)} 级`:'1990–2026 年';
+  b.querySelector('em').textContent=e?`余震 ${e.after.length} 次`:`${a.length.toLocaleString('en-US')} 次`;b.onclick=()=>qpStart(e);L.appendChild(b);});}
+function qpStart(e){
+ if(!tect.q)return;tpClose();const back=!e&&qp.ev; // from one quake to the whole record: pull back to see the globe
+ Object.assign(qp,{on:true,play:true,ev:e,t0:e?e.t-3*DAY:qpTimes[0],t1:e?e.t+30*DAY:qpTimes[qpTimes.length-1]});qp.t=qp.t0;
+ QPU.uPlay.value=e?2:1;QPU.uT0.value=(qp.t0-TT0)/DAY;$('qhud').hidden=false;qRing.style.opacity=qLab.style.opacity=0;
+ if(e){qLab.textContent=`${e.n} · ${e.q[4].toFixed(1)} 级`;
+  setCut(0);const {up0,up1}=fly;qp.fold=cutE.every(v=>v.dot(e.loc)>0);if(qp.fold)applyGeo();
+  flyTo(e.q[1],e.q[2],(e.R>300?1.95:1.65)+(innerWidth<innerHeight?.5:0));fly.up0=up0;fly.up1=up1;}
+ else if(qp.fold){qp.fold=false;applyGeo();}
+ if(back)flyTo(...v2ll(camera.position.clone().applyAxisAngle(Y,-earth.rotation.y)),innerWidth<innerHeight?4.4:3.05);
+ qpStep(0);qpUI();}
+function qpStop(){qp.on=qp.play=false;qp.ev=null;QPU.uPlay.value=0;$('qhud').hidden=true;if(qp.fold){qp.fold=false;applyGeo();}qRing.style.opacity=qLab.style.opacity=0;tpClose();qpUI();}
+function qpRate(){ // days per second: slow through the first two days, when most aftershocks come
+ if(!qp.ev)return 180*qp.mul;const a=(qp.t-qp.ev.t)/DAY;return (a<0?2:a<2?.4:2.5)*qp.mul;}
+function qpStep(dt){
+ if(!qp.on)return;const v=qpRate();if(qp.play){qp.t=Math.min(qp.t+dt*v*DAY,qp.t1);if(qp.t>=qp.t1)qp.play=false;}
+ QPU.uT.value=(qp.t-TT0)/DAY;QPU.uFl.value=Math.max(v*.45,.02);}
+const upTo=(l,t)=>{let a=0,b=l.length;while(a<b){const m=a+b>>1;if(l[m]<=t)a=m+1;else b=m;}return a;};
+function qpUI(){
+ const set=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t;},end=qp.on&&qp.t>=qp.t1,d=new Date(qp.t);
+ set('qpPlay',qp.play?'暂停':end?'重播':'播放');$('qpPlay').setAttribute('aria-pressed',qp.play);$('qpOff').hidden=!qp.on;$('qpT').disabled=!qp.on;
+ document.querySelectorAll('#qpList .qe').forEach(b=>b.setAttribute('aria-pressed',qp.on&&b._ev===qp.ev));
+ set('qpNm',qp.ev?qp.ev.n:'全部地震');
+ if(!qp.on){set('qpTm','1990–2026 年');$('qpT').value=0;return;}
+ $('qpT').value=Math.round((qp.t-qp.t0)/(qp.t1-qp.t0)*1000);
+ const day=`${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;set('qpTm',day);
+ if(!qp.ev){set('qhT',`${d.getUTCFullYear()} 年 ${d.getUTCMonth()+1} 月`);set('qhS',`累计 ${upTo(qpTimes,qp.t).toLocaleString('en-US')} 次 5.5 级以上地震`);return;}
+ const h=Math.floor((qp.t-qp.ev.t)/36e5),n=upTo(qp.ev.after,qp.t);
+ set('qhT',h<0?`震前 ${Math.ceil(-(qp.t-qp.ev.t)/DAY)} 天`:h<72?`震后 ${Math.floor(h/24)} 天 ${h%24} 小时`:`震后 ${Math.floor(h/24)} 天`);
+ set('qhS',h<0?day+' UTC':`周边 ${qp.ev.R} 公里内 5.5 级以上余震 ${n} 次`);}
+$('qpInfo').onclick=()=>{const n=$('qpBox'),v=n.hidden;n.hidden=!v;$('qpInfo').setAttribute('aria-expanded',v);};
+$('qpPlay').onclick=()=>{if(!qp.on)return qpStart(null);if(qp.t>=qp.t1)qp.t=qp.t0;qp.play=!qp.play;qpUI();};
+$('qpOff').onclick=qpStop;
+$('qpT').oninput=e=>{if(qp.on){qp.t=qp.t0+(qp.t1-qp.t0)*e.target.value/1000;qpStep(0);qpUI();}};
+[.5,1,2,4].forEach(m=>{const b=document.createElement('button');b.className='b';b.textContent=m+'×';b.setAttribute('aria-pressed',m===1);b.onclick=()=>{qp.mul=m;[...$('qpSpd').children].forEach(x=>x.setAttribute('aria-pressed',x===b));};$('qpSpd').appendChild(b);});
 
 // ---- controls ----
 function ensureRelief(){
  if(uni.reliefOK.value||reliefLoading)return;reliefLoading=true;status.style.opacity=1;status.textContent='正在加载海底地形…';
  new THREE.TextureLoader().load('relief.png',t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;uni.reliefMap.value=t;uni.reliefOK.value=1;status.style.opacity=0;},undefined,()=>{status.textContent='海底地形数据加载失败。';});
  const big=!matchMedia('(pointer:coarse)').matches;globe.geometry.dispose();globe.geometry=new THREE.SphereGeometry(1,big?720:400,big?360:200);}
-function applyGeo(){const cut=on('gCut'),dry=on('gDry');
+const cutOn=()=>on('gCut')&&!qp.fold; // qp.fold: closed for a replay whose quake sits over the wedge (Haiti)
+function applyGeo(){const cut=cutOn(),dry=on('gDry');
  interior.visible=GEO&&cut;uni.uCut.value=GEO&&cut?1:0;uni.uDry.value=GEO&&dry?1:0;
  if(GEO&&dry)ensureRelief();$('dryBox').hidden=!dry;$('dryHint').hidden=dry;applyTect();}
-tog('gCut',applyGeo);tog('gDry',applyGeo);tog('gTr');
+tog('gCut',()=>{qp.fold=false;applyGeo();});tog('gDry',applyGeo);tog('gTr');
 $('gEx').oninput=e=>{uni.uExag.value=+e.target.value;$('gExV').textContent=e.target.value+'×';};
 const H1g='地球内部、地震与板块',HPg='切开地球的一角，看从地壳到内核的六个圈层；点右侧的圈层查看温度、密度和压力。地震按真实深度画在地下，把切口移到日本、汤加等俯冲带，能看到震源沿下沉的板块斜着往下排。打开「去掉海水」可以看到没有海水时的海底：海沟、洋脊和大陆架。';
 function setGeo(v){
@@ -1695,10 +1773,10 @@ $('mDay').onclick=()=>{setGeo(false);setMode(false);modeBtns();};
 $('mWx').onclick=()=>{setGeo(false);setMode(true);modeBtns();};
 $('mGeo').onclick=()=>{if(WX)setMode(false);setGeo(true);modeBtns();};
 
-function updateGeo(dt){if(!GEO)return;capU.uTime.value+=dt;if(pin.visible)pin.visible=false;}
+function updateGeo(dt){if(!GEO)return;capU.uTime.value+=dt;qpStep(dt);if(pin.visible)pin.visible=false;}
 const _g1=new THREE.Vector3(),_g2=new THREE.Vector3();
 function placeGeoLabels(cdir){
- if(!GEO)return;const cut=on('gCut'),dry=on('gDry')&&uni.reliefOK.value,ex=uni.uExag.value;
+ if(!GEO)return;const cut=cutOn(),dry=on('gDry')&&uni.reliefOK.value,ex=uni.uExag.value;
  for(const o of geoLabs){if(!cut||behindCap(_g2.copy(o.local).addScaledVector(o.normal,.01).applyQuaternion(interior.quaternion))){o.el.style.opacity=0;continue;}
   _g1.copy(o.local).applyMatrix4(interior.matrixWorld);_g2.copy(o.normal).applyQuaternion(interior.quaternion).applyQuaternion(earth.quaternion);
   place(o.el,_g1,_g2.dot(_g1.clone().sub(camera.position).negate().normalize())>.08);}
@@ -1729,8 +1807,8 @@ function modSums(){
  const names=l=>l.filter(e=>on(e.id)).map(e=>e.firstElementChild.firstChild.textContent).join('、')||'全部关闭';
  set('track',names([...document.querySelectorAll('#mb-track .sr')]));
  set('view',names(viewRows.filter(e=>!(e.classList.contains('day-only')&&(WX||GEO))&&!(e.classList.contains('wx-only')&&!WX)&&!(GEO&&(e.id==='tFollow'||e.id==='tCloud')))));
- set('cut',CUTS[cutI].at?'切口在'+CUTS[cutI].n:'切口在北大西洋');set('layer',capU.uSel.value<0?'6 个圈层，3 个分界面':'已选：'+LAYERS[capU.uSel.value].n);
- set('dry',on('gDry')?'地形放大 '+$('gExV').textContent:'查看海底地形');set('quake','1990 年至今，5.5 级以上');set('plate','分离、转换、俯冲、碰撞');set('volc','1,206 座');}
+ set('cut',qp.fold&&on('gCut')?'回放时暂时合上':CUTS[cutI].at?'切口在'+CUTS[cutI].n:'切口在北大西洋');set('layer',capU.uSel.value<0?'6 个圈层，3 个分界面':'已选：'+LAYERS[capU.uSel.value].n);
+ set('dry',on('gDry')?'地形放大 '+$('gExV').textContent:'查看海底地形');set('quake',qp.on?'回放：'+(qp.ev?qp.ev.n:'全部地震'):'1990 年至今，5.5 级以上');qpUI();set('plate','分离、转换、俯冲、碰撞');set('volc','1,206 座');}
 
 // ---------- per-frame ----------
 resize();
