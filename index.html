@@ -51,7 +51,8 @@ header{position:fixed;top:clamp(14px,2.4vh,24px);left:clamp(14px,2.4vw,32px);z-i
 .hd-meta{display:flex;justify-content:space-between;gap:12px;font-size:10.5px;letter-spacing:.24em;color:rgba(140,215,255,.78)}
 .hd-meta .md::before{content:"MODE 01 ▸ DIURNAL CYCLE"}
 .wx .hd-meta .md::before{content:"MODE 02 ▸ TROPICAL CYCLONES"}
-.geo .hd-meta .md::before{content:"MODE 03 ▸ EARTH INTERIOR"}
+.atm .hd-meta .md::before{content:"MODE 03 ▸ WEATHER SYSTEMS"}
+.geo .hd-meta .md::before{content:"MODE 04 ▸ EARTH INTERIOR"}
 .hd-meta .on{display:flex;align-items:center;gap:6px;color:rgba(124,255,178,.85)}
 .hd-meta .on::before{content:"";width:6px;height:6px;border-radius:50%;background:#7cffb2;box-shadow:0 0 6px #7cffb2;animation:blink 1.8s infinite}
 h1{margin:10px 0 0;font-size:clamp(26px,3.2vw,38px);line-height:1.18;font-weight:700;letter-spacing:.06em;background:linear-gradient(90deg,#fff 0%,#d9f3ff 45%,var(--cy) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(98,214,255,.35))}
@@ -60,7 +61,7 @@ h1{margin:10px 0 0;font-size:clamp(26px,3.2vw,38px);line-height:1.18;font-weight
 header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
 .hd-keys{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12px;color:var(--dim)}
 .hd-keys kbd{font:500 10px/1 "Orbitron",monospace;letter-spacing:.08em;color:#bfeaff;border:1px solid var(--cy2);padding:3px 6px;margin-right:6px;background:rgba(98,214,255,.06)}
-.hd-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.hd-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
 .hd-modes button{pointer-events:auto;display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border:1px solid rgba(98,214,255,.16);background:rgba(98,214,255,.04);color:#a9bfd8;font:inherit;font-size:12px;line-height:1.45;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);transition:background .2s,border-color .2s,color .2s}
 .hd-modes button:hover{background:rgba(98,214,255,.1);color:#d9f3ff}
 .hd-modes b{font-size:13px;font-weight:600;color:#d9f3ff}.hd-modes b i{font:500 9.5px/1 "Orbitron",monospace;font-style:normal;letter-spacing:.14em;color:rgba(140,215,255,.6);margin-right:6px}
@@ -79,7 +80,8 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
     <div class="hd-modes" role="group" aria-label="切换模式">
       <button data-m="mDay" aria-pressed="true"><b><i>01</i>昼夜</b><span>自转、季节与夜间灯光</span></button>
       <button data-m="mWx" aria-pressed="false"><b><i>02</i>热带气旋</b><span>近十年风暴路径回放</span></button>
-      <button data-m="mGeo" aria-pressed="false"><b><i>03</i>地球内部</b><span>圈层、地震与海底地形</span></button>
+      <button data-m="mAtm" aria-pressed="false"><b><i>03</i>寒潮与副高</b><span>云团、雨雪和气温怎样变</span></button>
+      <button data-m="mGeo" aria-pressed="false"><b><i>04</i>地球内部</b><span>圈层、地震与海底地形</span></button>
     </div>
     <div class="hd-keys"><span><kbd>H</kbd>隐藏全部面板</span><span><kbd>DRAG</kbd>旋转地球</span><span><kbd>CLICK</kbd>查看地点信息</span><span><kbd>WHEEL</kbd>缩放</span></div>
   </div>
@@ -115,7 +117,7 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
 .hud[hidden],body:not(.geo) .hud{display:none}.hud b{font-size:22px;font-weight:700;line-height:1.35}.hud span{font-size:12.5px;color:#b9c7dc}
 .noSide .hud{left:50%}
 @media(max-width:860px){.hud,.noSide .hud{left:50%;top:62px;bottom:auto;padding:6px 16px 7px}.hud b{font-size:17px}}
-.hud b span{font-size:inherit;color:inherit}body:not(.geo):not(.wx) #rhud:not([hidden]){display:flex}.geo #rhud{display:none}
+.hud b span{font-size:inherit;color:inherit}body:not(.geo):not(.wx):not(.atm) #rhud:not([hidden]){display:flex}.geo #rhud{display:none}
 #dhC,#rhC{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:9px;vertical-align:-1px}#dhC[hidden]{display:none}
 .digpick #stage canvas{cursor:crosshair}
 @media(max-width:860px){.digcut .lab.geol{display:none}.digcut .lab.digl.st{transform:translate(10px,-50%)}}
@@ -124,6 +126,7 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
 </style>
 <div class="hud" id="dhud" hidden><b class="num"><i id="dhC" hidden></i><span id="dhT"></span></b><span class="num" id="dhS"></span></div>
 <div class="hud" id="rhud" hidden><b class="num"><i id="rhC"></i><span id="rhT"></span></b><span class="num" id="rhS"></span></div>
+<div class="hud" id="ahud" hidden><b class="num" id="ahT"></b><span id="ahS"></span></div>
 <div class="hud" id="qhud" hidden><b class="num" id="qhT"></b><span class="num" id="qhS"></span></div>
 <div id="tp" hidden><div class="h"><div class="nm" id="tpNm"></div><button class="x" id="tpX" aria-label="关闭">×</button></div><div class="sub" id="tpSub"></div><div id="tpRows"></div><div id="tpNote" hidden></div></div>
 <div id="pop" hidden>
@@ -153,8 +156,8 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
 .b:disabled{opacity:.4;cursor:default}
 
 /* mode switch */
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
-.seg .b{min-height:34px;border:0;border-radius:8px;background:none;padding:0 6px;color:var(--dim)}
+.seg{display:grid;grid-template-columns:.7fr 1fr 1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.seg .b{min-height:34px;border:0;border-radius:8px;background:none;padding:0 2px;color:var(--dim)}
 .seg .b:hover{color:var(--ink);background:rgba(255,255,255,.05)}
 .seg .b[aria-pressed=true]{background:var(--acc);color:#1b1205;box-shadow:0 0 14px rgba(255,181,71,.25)}
 
@@ -174,11 +177,11 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
 #playSec{display:flex;flex-direction:column;gap:8px}
 .prow{display:flex;align-items:center;gap:10px}
 #play{width:64px;min-height:42px;flex:none;font-weight:500}
-#tl,#wxTl{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
-#tl label,#wxTl label{flex-basis:100%;font-size:11.5px;color:var(--dim);white-space:nowrap}
-#tod,#wxT{flex:1;height:26px;accent-color:var(--acc);margin:0}
+#tl,#wxTl,#atTl{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+#tl label,#wxTl label,#atTl label{flex-basis:100%;font-size:11.5px;color:var(--dim);white-space:nowrap}
+#tod,#wxT,#atT{flex:1;height:26px;accent-color:var(--acc);margin:0}
 #todv{font-size:14px;width:44px;text-align:right}
-#wxTv{font-size:13px;white-space:nowrap}
+#wxTv,#atTv{font-size:13px;white-space:nowrap}
 .srow{display:flex;align-items:center;gap:8px}
 .srow>.k{flex:none}
 #rates{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
@@ -247,12 +250,24 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
 .notes summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
 .notes[open] summary::before{transform:rotate(45deg)}
 .notes summary:hover{color:var(--ink)}
-#wxNote,#geoNote{font-size:12px;color:var(--dim);line-height:1.6;margin-top:8px}
+#wxNote,#geoNote,#atNote{font-size:12px;color:var(--dim);line-height:1.6;margin-top:8px}
 
 /* mode visibility */
 .wx-only{display:none!important}.wx .wx-only:not([hidden]){display:flex!important}.wx .day-only{display:none!important}
 .geo .day-only{display:none!important}.geo-only{display:none!important}.geo .geo-only:not([hidden]){display:flex!important}
 .geo #playSec,.geo #tFollow,.geo #tCloud,.geo #clock,.geo #pop{display:none!important}
+.atm .day-only{display:none!important}.atm-only{display:none!important}.atm .atm-only:not([hidden]){display:flex!important}.atm #clock,.atm #tCloud,.atm #pop,.atm #tFollow{display:none!important}body.atm #ahud:not([hidden]){display:flex}
+.lab.atc{font-size:12px;padding:1px 7px;border-color:rgba(200,220,255,.35);background:rgba(6,12,26,.68);color:#dfe9f8;transform:translate(-50%,-135%)}.lab.atc b{font-weight:700;margin-right:5px}.lab.atc[data-w=s]{border-color:#c9ccff}.lab.atc[data-w=r]{border-color:#6ea4ff}.lab.atc[data-w=h]{border-color:#ff8a4a;color:#ffe3d0}.lab.atc.pk{border-color:var(--acc);color:#ffe2b0}
+.lab.ath,.lab.atl{font-weight:700;border-width:1.5px;transform:translate(-50%,-50%)}.lab.ath{border-color:#5aa2ff;color:#d3e6ff}.ahigh .lab.ath{border-color:#ffb547;color:#ffe6bd}.lab.atl{border-color:#ff7d6b;color:#ffd9d2;font-size:12px}
+.lab.atf{border-color:#3f8cff;color:#cfe2ff;font-size:12px;transform:translate(-50%,30%)}.lab.at5{border-color:#ffb547;color:#ffe6bd;font-size:12px;transform:translate(-50%,-50%)}.lab.atr{border-color:#6ea4ff;color:#d8e6ff;font-size:12px;transform:translate(-50%,-50%)}
+#atSel{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#atCh{display:flex;flex-direction:column;gap:1px;margin:0 -6px}#atCh .ev i{background:#5c7196}#atCh .ev.now i{background:var(--acc)}#atCh .ev:not(.now) span{display:none}#atCh .ev span{line-height:1.6;padding-top:2px}
+#atCt{display:flex;flex-direction:column;margin:0 -6px}.acr{display:grid;grid-template-columns:4.6em 1fr 2.8em 3.4em;align-items:center;gap:8px;min-height:34px;padding:2px 6px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer;font-size:13px}.acr:hover{background:rgba(255,255,255,.05)}
+.acr b{font-weight:500}.acr em{font-style:normal;text-align:right;font-size:14px}.acr span{color:var(--dim);font-size:12px;white-space:nowrap}.acr svg{width:100%;height:24px;overflow:visible}.acr path{fill:none;vector-effect:non-scaling-stroke}.acr .l{stroke:#8fc4ea;stroke-width:1.6}.acr .z{stroke:rgba(160,185,225,.3);stroke-width:1;stroke-dasharray:3 3}.acr .n{stroke:var(--acc);stroke-width:1.5}
+.akey{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:12px;color:var(--dim)}.akey i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px}.akey i.w{height:3px;border-radius:2px;vertical-align:3px}
+.atbar{height:8px;border-radius:4px;background:linear-gradient(90deg,#754ddb,#336bfa 24%,#4dccff 41%,#73e69e 60%,#ffdb5c 79%,#ff8029 88%,#e0241f)}
+.lab.atc.le{transform:translate(-88%,-135%)}.lab.atc.ri{transform:translate(-12%,-135%)}
+@media(max-width:860px){body.atm:not(.noSide) #ahud:not([hidden]){display:none}.lab.atc.few,.lab.at5{display:none}}
 .geo .ptop{border-bottom:0;padding-bottom:4px}
 .wx.focus .wx-list{display:none!important}
 .pbody{display:flex;flex-direction:column}.pbody>*{flex:none}
@@ -400,7 +415,7 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
 <button class="tab" id="sideBtn" aria-expanded="true" aria-controls="side"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg><span class="lb">控制台</span></button>
 <aside id="side">
   <div class="ptop">
-    <div class="seg" id="modes" role="group" aria-label="模式"><button class="b" id="mDay" aria-pressed="true">昼夜</button><button class="b" id="mWx" aria-pressed="false">热带气旋</button><button class="b" id="mGeo" aria-pressed="false">地球内部</button></div>
+    <div class="seg" id="modes" role="group" aria-label="模式"><button class="b" id="mDay" aria-pressed="true">昼夜</button><button class="b" id="mWx" aria-pressed="false">热带气旋</button><button class="b" id="mAtm" aria-pressed="false">寒潮副高</button><button class="b" id="mGeo" aria-pressed="false">地球内部</button></div>
     <div id="clock">
       <div class="ch">
         <div><div class="k">世界时 UTC<span class="live" id="liveTag" hidden>实时</span></div><div class="t num" id="utc">--:--</div></div>
@@ -415,10 +430,12 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
         <button class="b" id="play" aria-pressed="true">暂停</button>
         <div id="tl" class="day-only"><label for="tod">一天中的时刻 (UTC)</label><input type="range" id="tod" min="0" max="1439" step="1"><span id="todv" class="num">--:--</span></div>
         <div id="wxTl" class="wx-only"><label for="wxT" id="wxTlab">风暴季时间轴</label><input type="range" id="wxT" min="0" max="100" step="1" value="0"><span id="wxTv" class="num"></span></div>
+        <div id="atTl" class="atm-only"><label for="atT">过程时间轴</label><input type="range" id="atT" min="0" max="1000" step="1" value="0"><span id="atTv" class="num"></span></div>
       </div>
       <div class="srow day-only"><span class="k">速度</span><div id="rates" class="chips"></div></div>
       <div class="srow day-only"><span class="k">季节</span><div id="seasons" class="chips"></div></div>
       <div class="srow wx-only"><div id="wxSpd" class="chips"><span>倍速</span></div><span id="wxSpdV" class="num"></span></div>
+      <div class="srow atm-only"><div id="atSpd" class="chips"><span>倍速</span></div></div>
     </div>
   </div>
 
@@ -558,6 +575,37 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
       </div>
     </div>
 
+    <div class="grp atm-only">
+      <div class="gt">天气过程<em>PROCESS</em></div>
+      <div class="gc"><div class="mb" style="border-top:0">
+        <div id="atSel" role="group" aria-label="选择天气过程"><button class="b" id="aCold" aria-pressed="true">寒潮</button><button class="b" id="aHigh" aria-pressed="false">副热带高压</button></div>
+        <div id="atCh"></div>
+      </div></div>
+    </div>
+    <div class="grp atm-only">
+      <div class="gt">天气与图层<em>WEATHER</em></div>
+      <div class="gc">
+        <section class="mod" id="m-atcity">
+          <div class="mh"><button class="mt" aria-expanded="false" aria-controls="mb-atcity"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.500 9.500V3a1.500 1.500 0 0 0-3 0v6.500a3 3 0 1 0 3 0zM8 6v5"/></svg><span class="mn"><b>各地天气</b><em id="ms-atcity"></em></span><i class="chev"></i></button></div>
+          <div class="mb" id="mb-atcity" hidden><div id="atCt"></div><div class="k">点地球上东亚任意一处，看当地的模拟天气</div></div>
+        </section>
+        <section class="mod" id="m-atlay">
+          <div class="mh"><button class="mt" aria-expanded="false" aria-controls="mb-atlay"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/></svg><span class="mn"><b>图层</b><em id="ms-atlay"></em></span><i class="chev"></i></button></div>
+          <div class="mb" id="mb-atlay" hidden>
+            <button class="sr" id="aCl" aria-pressed="true"><span>云团</span><i class="tg"></i></button>
+            <button class="sr" id="aRn" aria-pressed="true"><span>雨雪</span><i class="tg"></i></button>
+            <div class="akey"><span><i style="background:#7ba6ff"></i>雨</span><span id="aSn"><i style="background:#c3c6ff"></i>雪</span></div>
+            <button class="sr" id="aWd" aria-pressed="true"><span>风</span><i class="tg"></i></button>
+            <div class="akey"><span><i class="w" style="background:#80dbff"></i><span id="aW1"></span></span><span><i class="w" style="background:#ffc780"></i><span id="aW2"></span></span></div>
+            <button class="sr" id="aTp" aria-pressed="false"><span>气温</span><i class="tg"></i></button>
+            <div id="aTb" hidden><div class="atbar"></div><div class="dlab"><span>−30</span><span>−12</span><span>0</span><span>14</span><span>28</span><span>39 °C</span></div></div>
+            <button class="sr" id="aPr" aria-pressed="true"><span>气压线与系统<small>高压、低压、冷锋、588 线和台风路径</small></span><i class="tg"></i></button>
+            <button class="sr" id="aCt" aria-pressed="true"><span>城市天气</span><i class="tg"></i></button>
+          </div>
+        </section>
+      </div>
+    </div>
+
     <div class="grp geo-only">
       <div class="gt">地球结构<em>STRUCTURE</em></div>
       <div class="gc">
@@ -653,6 +701,7 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
     </div>
 
     <details class="notes wx-only"><summary>数据来源与说明</summary><div id="wxNote">数据：NOAA IBTrACS v04r01 全球热带气旋最佳路径（2026 年 12 月 13 日版，汇总各国气象机构，每 3 小时一个定位点），2017–2026 年；最近一季含临时数据，之后可能修订。登陆点按路径与国界线计算，登陆时刻和强度由前后定位点插值估算，可能与各国官方公报相差一两个小时。西北太平洋强度按中国气象局等级（2 分钟平均风速），其他海域按萨菲尔-辛普森等级（1 分钟平均风速）。风暴云系是按每个时刻的强度绘制的示意图，不是当时的卫星云图。</div></details>
+    <details class="notes atm-only"><summary>数据来源与说明</summary><div id="atNote">这里是按气象规律编写的典型过程，不是某一次真实天气，也不能当预报看。冷高压强度、冷锋推进速度、降温幅度，以及副高脊线和雨带的位置、时间，参照中国气候的常见情况设定；风由气压分布推算，云的细节由程序生成，各地气温为近似值。</div></details>
     <details class="notes geo-only"><summary>数据来源与说明</summary><div id="geoNote">海底地形：NASA 地球观测站根据 GEBCO（全球海洋测深图）制作的地形与海底深度图，约 10 公里一个像素。数据最深只到 8000 米，更深的海沟按 8000 米显示，标注里写的是实测最大深度。为了看得清，地形高低默认放大 15 倍，可以调节。<br>地震：美国地质调查局（USGS）地震目录，1990 年 1 月至 2026 年 12 月 24 日全球 5.5 级以上，共 18,155 次；深度测不准时目录常填 10 或 33 公里。板块边界：Peter Bird（2003）PB2002 模型，由 Hugo Ahlenius、Nordpil 整理（ODC-BY）。火山：史密森学会全球火山计划（GVP）全新世火山名录，1,206 座。<br>圈层深度采用地球物理常用的 PREM 参考模型，温度和压力是估计范围。剖面里的地壳厚度放大了 3 倍，否则细得看不见；地震深度没有放大。</div></details>
   </div>
   <div class="pfoot"><span>指针位置</span><b class="num" id="ll">—</b><span class="hk"><kbd>H</kbd>隐藏面板</span></div>
@@ -729,13 +778,14 @@ addEventListener('resize',resize);resize();
  scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:.22,vertexColors:true,transparent:true,opacity:.85})));}
 
 const earth=new THREE.Group();scene.add(earth);
-const uni={topoMap:{value:null},topoOK:{value:0},landOK:{value:0},landMap:{value:null},dayMap:{value:null},nightMap:{value:null},sunDir:{value:sun},term:{value:1},ready:{value:0},lights:{value:0},expo:{value:1/.142},dayAll:{value:0},glint:{value:1},uTide:{value:0},moonDir:{value:new THREE.Vector3(0,0,1)},tideM:{value:53.5},tideS:{value:24.6}};
+const uni={topoMap:{value:null},topoOK:{value:0},landOK:{value:0},landMap:{value:null},dayMap:{value:null},nightMap:{value:null},sunDir:{value:sun},term:{value:1},ready:{value:0},lights:{value:0},expo:{value:1/.142},dayAll:{value:0},glint:{value:1},uTide:{value:0},uAtm:{value:0},uAtT:{value:0},uAtH:{value:0},tAtB:{value:null},tAtN:{value:null},uAtE:{value:new THREE.Vector3()},uAtN:{value:new THREE.Vector3()},moonDir:{value:new THREE.Vector3(0,0,1)},tideM:{value:53.5},tideS:{value:24.6}};
 const earthMat=new THREE.ShaderMaterial({uniforms:uni,
 vertexShader:`uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;
 varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
 float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
 void main(){vUv=uv;vLoc=position;vec3 pos=position;if(uDry>.5&&reliefOK>.5)pos*=1.+relH(uv)*uExag/6371000.;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(pos,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-fragmentShader:`uniform sampler2D topoMap;uniform float topoOK;uniform float landOK;uniform sampler2D landMap;uniform sampler2D dayMap;uniform sampler2D nightMap;uniform vec3 sunDir;uniform float term;uniform float ready;uniform float lights;uniform float expo;uniform float dayAll;uniform float glint;uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;uniform float uCut;uniform float uLift;uniform float uHalf;uniform mat3 uCutM;uniform float uDim;uniform float uTide;uniform vec3 moonDir;uniform float tideM;uniform float tideS;
+fragmentShader:`uniform sampler2D topoMap;uniform float topoOK;uniform float landOK;uniform sampler2D landMap;uniform sampler2D dayMap;uniform sampler2D nightMap;uniform vec3 sunDir;uniform float term;uniform float ready;uniform float lights;uniform float expo;uniform float dayAll;uniform float glint;uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;uniform float uCut;uniform float uLift;uniform float uHalf;uniform mat3 uCutM;uniform float uDim;uniform float uTide;uniform vec3 moonDir;uniform float tideM;uniform float tideS;uniform float uAtm;uniform float uAtT;uniform float uAtH;uniform sampler2D tAtB;uniform sampler2D tAtN;uniform vec3 uAtE;uniform vec3 uAtN;
+vec3 tRamp(float t){vec3 c=mix(vec3(.46,.30,.86),vec3(.20,.42,.98),smoothstep(-28.,-12.,t));c=mix(c,vec3(.30,.80,1.),smoothstep(-12.,0.,t));c=mix(c,vec3(.45,.90,.62),smoothstep(0.,14.,t));c=mix(c,vec3(1.,.86,.36),smoothstep(14.,28.,t));c=mix(c,vec3(1.,.50,.16),smoothstep(28.,34.,t));return mix(c,vec3(.88,.14,.12),smoothstep(34.,39.,t));}
 varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
 float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
 vec3 floorCol(float d){vec3 c=mix(vec3(.72,.64,.5),vec3(.62,.54,.44),smoothstep(0.,1500.,d));c=mix(c,vec3(.53,.47,.41),smoothstep(1500.,4000.,d));
@@ -745,6 +795,11 @@ void main(){
  bool dry=uDry>.5&&reliefOK>.5;
  vec3 N=normalize(vN);vec3 V=normalize(cameraPosition-vP);
  vec3 day=ready>.5?texture2D(dayMap,vUv).rgb:vec3(.06,.2,.4);
+ float atW=0.,atS=0.;vec4 atb=vec4(0.);
+ if(uAtm>0.){float lo=mod(vUv.x*360.+180.,360.),la=vUv.y*180.-90.;atW=smoothstep(51.,62.,lo)*(1.-smoothstep(168.,181.,lo))*smoothstep(-7.,3.,la)*(1.-smoothstep(66.,77.,la))*uAtm;
+  if(atW>0.){vec2 nq=vec2(dot(vLoc,uAtE),dot(vLoc,uAtN))*2.6;vec4 n=texture2D(tAtN,nq),n2=texture2D(tAtN,nq*4.3);atb=texture2D(tAtB,(vec2((lo-50.)/1.25+.5,(la+8.)/1.25+.5)+(vec2(n.r,n.a)-.5)*1.6)/vec2(107.,70.));
+   float sn=smoothstep(.18,.62,atb.b*1.05+(n.r-.5)*.34+(n2.r-.5)*.3)*atW*(landOK>.5?texture2D(landMap,vUv).r:0.);
+   atS=sn;day=mix(day,vec3(.90,.93,.97)*(.92+.1*n.r),sn*.8);}}
  float ocean=landOK>.5?(1.-texture2D(landMap,vUv).r)*(1.-smoothstep(.93,.97,abs(vUv.y-.5)*2.)):1.;
  ocean*=ready>.5?smoothstep(.0,.06,day.b-max(day.r,day.g)*.92):1.;
  float d=dot(N,sunDir);
@@ -757,7 +812,7 @@ void main(){
   vec3 E=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-5,0.,0.));vec3 Nn=cross(N,E);
   vec3 Nr=normalize(N-(E*he+Nn*hn)*4.);
   float rel=clamp(1.+(dot(Nr,sunDir)-d)*2.,.72,1.3);
-  col*=mix(1.,rel,smoothstep(-.05,.2,d)*(1.-dayAll*.4));}
+  col*=mix(1.,rel,smoothstep(-.05,.2,d)*(1.-dayAll*.4)*(1.-atS*.75));}
  if(dry){float h=relH(vUv);vec2 tx=vec2(1./4096.,1./2048.);
   float he=relH(vUv+vec2(tx.x,0.))-relH(vUv-vec2(tx.x,0.)),hn=relH(vUv+vec2(0.,tx.y))-relH(vUv-vec2(0.,tx.y));
   float cl=max(cos((vUv.y-.5)*3.14159),.15);
@@ -788,6 +843,8 @@ void main(){
  col+=(nl*nl*1.45+nl*.32)*(1.-smoothstep(-.14,.06,d))*(1.-dayAll);
  float fw=fwidth(d)*1.5+.002;
  col=mix(col,vec3(1.,.78,.42),(1.-smoothstep(0.,fw,abs(d)))*term*.85*(1.-dayAll));
+ if(atW>0.){float t=atb.a*90.-45.;col=mix(col,tRamp(t)*(.35+.9*dot(col,vec3(.3,.59,.11))+.18),uAtT*.52*atW*(1.-.55*ocean));col+=vec3(1.,.55,.16)*atb.g*uAtH*.09*atW*(1.-ocean);}
+ if(uAtm>0.)col+=pow(day,vec3(.7))*.13*uAtm;
  if(uDim>.5){vec3 g=pow(max(col,0.),vec3(.62));col=mix(vec3(dot(g,vec3(.3,.59,.11))),g,.8)*.72;} // under quakes: lift the dark ocean, hold back bright land
  float fr=pow(1.-max(dot(N,V),0.),3.);
  col=mix(col,vec3(.35,.6,1.),fr*.55*clamp(d+.35,0.,1.));
@@ -1079,11 +1136,11 @@ tog('tFollow');tog('tTerm',v=>{uni.term.value=v?1:0;});tog('tCloud',v=>{clouds.v
 try{if(localStorage.getItem('earth.tide')==='1')$('tTide').setAttribute('aria-pressed',true);}catch(e){}
 tog('tTide',v=>{try{localStorage.setItem('earth.tide',v?'1':'0');}catch(e){}if(popAt)fillPop(solar(sim));});
 $('tdInfo').onclick=()=>{const n=$('tideNote'),v=n.hidden;n.hidden=!v;$('tdInfo').setAttribute('aria-expanded',v);};
-const tideShown=()=>on('tTide')&&!WX&&!GEO;
+const tideShown=()=>on('tTide')&&!WX&&!GEO&&!AT;
 try{if(localStorage.getItem('earth.cur')==='1')$('tCur').setAttribute('aria-pressed',true);}catch(e){}
 tog('tCur',v=>{try{localStorage.setItem('earth.cur',v?'1':'0');}catch(e){}if(popAt)fillPop(solar(sim));});
 $('cuInfo').onclick=()=>{const n=$('curNote'),v=n.hidden;n.hidden=!v;$('cuInfo').setAttribute('aria-expanded',v);};
-const curShown=()=>on('tCur')&&!WX&&!GEO;
+const curShown=()=>on('tCur')&&!WX&&!GEO&&!AT;
 function setPlay(v){playing=v;if(!v&&typeof unlive==='function')unlive();$('play').setAttribute('aria-pressed',v);$('play').textContent=v?'暂停':'播放';}
 $('play').onclick=()=>setPlay(!playing);
 let live=false;
@@ -1169,7 +1226,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
  if(moved>6||dt>600)return;
  mp.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mp,camera);
  if(GEO)return dig.pick?digClick(e.clientX,e.clientY):dig.on?null:tectClick(e.clientX,e.clientY);
- const h=ray.intersectObject(globe)[0];if(!h)return;
+ const h=ray.intersectObject(globe)[0];if(!h)return;if(AT)return atPickAt(h.uv.y*180-90,h.uv.x*360-180);
  openPop(h.uv.y*180-90,h.uv.x*360-180);if(!WX)tcSet(popAt.lat,popAt.lon,popAt);});
 function placePop(){
  if(!popAt||pop.hidden)return;pin.getWorldPosition(tmp);const vis=tmp.clone().normalize().dot(cdir)>.12;
@@ -1199,7 +1256,7 @@ let REG=REGIONS[0],SC=SCALES.cma,NAMES=SC.names(REG.term);
 const kmh=kt=>Math.round(kt*1.852);
 const DIRS=['北','东北','东','东南','南','西南','西','西北'];
 function setLegend(){$('legend').innerHTML=SC.short.map((t,i)=>`<span><i style="background:${SC.colors[i]}"></i>${t}</span>`).join('');}
-let WX=false,season=null,followSid=null;const CACHE={};
+let AT=false,WX=false,season=null,followSid=null;const CACHE={};
 const ambient=scene.children.find(o=>o.isAmbientLight);
 const wxGroup=new THREE.Group();wxGroup.visible=false;earth.add(wxGroup);
 const MAXS=8;
@@ -1454,7 +1511,7 @@ tog('wNight',v=>{if(WX){uni.dayAll.value=v?0:1;ambient.intensity=v?.1:.75;}});
 tog('wFollow',v=>{if(!v)followSid=null;});
 // subsolar point on/off in storm mode (marker, label, sea glint, clock row); remembered per browser
 try{if(localStorage.getItem('earth.wxSun')==='0')$('wSun').setAttribute('aria-pressed',false);}catch(e){}
-const sunShown=()=>!WX||on('wSun');
+const sunShown=()=>!AT&&(!WX||on('wSun'));
 function applySun(){const v=sunShown();ssSprite.visible=v;ssLab.hidden=!v;uni.glint.value=v?1:0;$('ssRow').hidden=!v;}
 tog('wSun',v=>{try{localStorage.setItem('earth.wxSun',v?'1':'0');}catch(e){}applySun();});
 onDrag.push(()=>{if(WX&&on('wFollow')){$('wFollow').setAttribute('aria-pressed',false);followSid=null;}});
@@ -1915,11 +1972,12 @@ function setGeo(v){
   geoLabs.concat(trLabs,rgLabs,tectLabs).forEach(o=>o.el.style.opacity=0);
   H1.textContent=h1Day;HP.textContent=hpDay;sim=Date.now();setPlay(true);}
  vars();}
-function modeBtns(){document.querySelector('.pbody').scrollTop=$('side').scrollTop=0;$('mDay').setAttribute('aria-pressed',!WX&&!GEO);$('mWx').setAttribute('aria-pressed',WX);$('mGeo').setAttribute('aria-pressed',GEO);document.querySelectorAll('.hd-modes button').forEach(b=>b.setAttribute('aria-pressed',$(b.dataset.m).getAttribute('aria-pressed')));}
+function modeBtns(){document.querySelector('.pbody').scrollTop=$('side').scrollTop=0;$('mDay').setAttribute('aria-pressed',!WX&&!GEO&&!AT);$('mWx').setAttribute('aria-pressed',WX);$('mGeo').setAttribute('aria-pressed',GEO);$('mAtm').setAttribute('aria-pressed',AT);document.querySelectorAll('.hd-modes button').forEach(b=>b.setAttribute('aria-pressed',$(b.dataset.m).getAttribute('aria-pressed')));}
 document.querySelectorAll('.hd-modes button').forEach(b=>b.onclick=()=>$(b.dataset.m).click());
-$('mDay').onclick=()=>{setGeo(false);setMode(false);modeBtns();};
-$('mWx').onclick=()=>{setGeo(false);setMode(true);modeBtns();};
-$('mGeo').onclick=()=>{if(WX)setMode(false);setGeo(true);modeBtns();};
+$('mAtm').onclick=()=>{setGeo(false);if(WX)setMode(false);setAT(true);modeBtns();};
+$('mDay').onclick=()=>{setAT(false);setGeo(false);setMode(false);modeBtns();};
+$('mWx').onclick=()=>{setAT(false);setGeo(false);setMode(true);modeBtns();};
+$('mGeo').onclick=()=>{setAT(false);if(WX)setMode(false);setGeo(true);modeBtns();};
 
 function updateGeo(dt){if(!GEO)return;capU.uTime.value+=dt;qpStep(dt);digStep(dt);if(pin.visible)pin.visible=false;}
 const _g1=new THREE.Vector3(),_g2=new THREE.Vector3();
@@ -1990,13 +2048,13 @@ function rtGo(){rtPlan(!rt.on);if(!rt.on)return;rt.fly=true;if(rate===1||rate===
 function rtClear(){rt.on=rt.fly=false;rtG.visible=false;$('rtRes').hidden=true;$('rhud').hidden=true;[rtLA,rtLB,rtLR].forEach(e=>e.style.opacity=0);}
 const rtF=()=>{const f=(sim-rt.dep)/rt.dur;return f<1e-4?0:f>1-1e-4?1:f;};
 function rtStep(){
- const show=rt.on&&!WX&&!GEO;rtG.visible=show;uni.uLift.value=show?1:0;if(!show)return;
+ const show=rt.on&&!WX&&!GEO&&!AT;rtG.visible=show;uni.uLift.value=show?1:0;if(!show)return;
  if(rt.fly&&sim>=rt.dep+rt.dur){rt.fly=false;sim=rt.dep+rt.dur;setPlay(false);}
  const f=rtF(),v=rtAt(f),up=v.clone(),fw=rtAt(Math.min(1,f+.002)).sub(rtAt(Math.max(0,f-.002)));fw.addScaledVector(up,-fw.dot(up)).normalize();
  rtRes.value.set(innerWidth,innerHeight);rtRhumb.visible=on('rtRh');rtPlane.position.copy(v).multiplyScalar(1.022);
  rtPlane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(fw,up),fw,up));rtPlane.scale.setScalar(.026*Math.min(1.5,camera.position.length()-1));}
 function rtLabels(){
- const show=rt.on&&!WX&&!GEO,lim=1/camera.position.length();
+ const show=rt.on&&!WX&&!GEO&&!AT,lim=1/camera.position.length();
  [[rtLA,rt.a&&rt.a.v,1],[rtLB,rt.b&&rt.b.v,1],[rtLR,rt.rh,on('rtRh')]].forEach(([e,v,k])=>{if(!show||!k){e.style.opacity=0;return;}tmp.copy(v).multiplyScalar(1.016).applyMatrix4(earth.matrixWorld);place(e,tmp,tmp.clone().normalize().dot(cdir)>lim+.03);});}
 function rtUI(){
  const h=$('rhud');h.hidden=!rt.on;if(!rt.on)return;const set=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t;},f=rtF(),v=rtAt(f),k=rtKind(rtSun(v,sim));
@@ -2054,7 +2112,7 @@ function tcDraw(){
   [['潮差最大',by[0]],['潮差最小',by[by.length-1]]].forEach(([k,d])=>add(k,`${md(d.a)}，${d.r.toFixed(0)} cm${near(d)}`));$('tcCap').textContent=`${dd.getUTCFullYear()}年${dd.getUTCMonth()+1}月 · 起伏越高潮差越大`;}
  g.setAttribute('aria-label',$('tcCap').textContent+'：'+[...L.children].map(e=>e.textContent).join('；'));}
 function tcUI(){
- const has=!!TC.at;$('tcIn').hidden=!has;$('tcHint').hidden=has;if(!has||WX||GEO||$('mb-tide').hidden)return;
+ const has=!!TC.at;$('tcIn').hidden=!has;$('tcHint').hidden=has;if(!has||WX||GEO||AT||$('mb-tide').hidden)return;
  tcData();const k=[TC.view,TC.day.d0,TC.at.lat,TC.at.lon].join();if(k!==TC.key){TC.key=k;$('tcNm').textContent=TC.at.name;$('tcLL').textContent=`${fmtLL(TC.at.lat,TC.at.lon)} · 当地时间 ${offsetOf(TC.at.tz,new Date(sim))}`;tcDraw();}
  const S=TC.view==='day'?TC.day:TC.mon,X=tcX(S,Math.max(S.t0,Math.min(S.t1,sim)));$('tcNow').setAttribute('x1',X);$('tcNow').setAttribute('x2',X);$('tcDot').setAttribute('cx',X);$('tcDot').setAttribute('cy',tcY(tideAt(TC.at.lat,TC.at.lon,sim)));}
 function tcPick(e){const q=$('tcSvg').getBoundingClientRect(),S=TC.view==='day'?TC.day:TC.mon,x=(e.clientX-q.left)/q.width*TW,k=Math.max(0,Math.min(1,(x-TP.l)/(TW-TP.l-TP.r)));return {S,t:S.t0+k*(S.t1-S.t0),w:q.width};}
@@ -2146,7 +2204,7 @@ function b3Clear(p){const C=camera.position,u=p.clone().sub(C),L=u.length();u.di
 function b3Set(v){
  B3.on=v;b3G.visible=v;B3.az=null;uni.term.value=on('tTerm')&&!v?1:0;if(v){uni.glint.value=0;ssSprite.visible=false;if(!B3.moon){const g=B3.moon=moonTexture(),step=()=>{const t=performance.now();let q;do q=g.next();while(!q.done&&performance.now()-t<9);if(q.done)b3MU.map.value=q.value;else setTimeout(step,4);};setTimeout(step,1500);}}else applySun();atmo.visible=on('tAtmo')&&!v;if(!GEO)clouds.visible=on('tCloud')&&!!cloudMat.map&&!v;
  const small=innerWidth<=860;controls.maxDistance=v&&small?14:9;if(!GEO)controls.minDistance=v?3:1.6;
- if(!v){Object.values(b3L).forEach(e=>e.style.opacity=0);if(!WX&&!GEO&&camera.position.length()>4.4)flyTo(...v2ll(camera.position.clone().applyAxisAngle(Y,-earth.rotation.y)),small?5.6:3.7);return;}
+ if(!v){Object.values(b3L).forEach(e=>e.style.opacity=0);if(!WX&&!GEO&&!AT&&camera.position.length()>4.4)flyTo(...v2ll(camera.position.clone().applyAxisAngle(Y,-earth.rotation.y)),small?5.6:3.7);return;}
  // view from above, choosing the side that shows the bulge best in profile while the sun is not hidden behind the globe
  const h=v=>new THREE.Vector3(v.x,0,v.z).normalize(),mh=h(moonDir),sh=h(sun),d=new THREE.Vector3();let best=-9;
  for(let a=0;a<360;a+=5){const c=new THREE.Vector3(Math.cos(a*D2R),0,Math.sin(a*D2R)),m=c.dot(mh),q=c.dot(sh),sc=Math.sqrt(1-Math.min(1,m*m))+.8*Math.min(Math.sqrt(1-Math.min(1,q*q)),.6)-.12*q-.06*m;if(sc>best){best=sc;d.copy(c);}}
@@ -2173,8 +2231,339 @@ function b3Labels(){
 tog('tdB',v=>{$('tdBox').hidden=!v;if(v&&!on('tTide'))$('tTide').click();});
 $('tdX').oninput=()=>{$('tdXV').textContent=$('tdX').value+'万';};
 
+// ---------- weather processes: a typical cold wave and a typical summer of the subtropical high (idealised, no observed data) ----------
+const AG={x0:50,y0:-8,d:1.25,w:107,h:70},AN=AG.w*AG.h,atArr=()=>new Float32Array(AN);
+const AF={P:atArr(),U:atArr(),V:atArr(),T:atArr(),AN:atArr(),R:atArr(),SN:atArr(),SC:atArr(),IN:atArr(),cs:atArr(),cc:atArr(),cl:atArr(),ci:atArr(),land:null,front:[],low:null,high:null,ty:null};
+// smooth interpolation through [time, value...] rows
+function atKey(K,t){const n=K.length;if(t<=K[0][0])return K[0].slice(1);if(t>=K[n-1][0])return K[n-1].slice(1);let i=0;while(K[i+1][0]<t)i++;
+ const a=K[i],b=K[i+1],p=K[i-1]||a,q=K[i+2]||b,h=b[0]-a[0],f=(t-a[0])/h,f2=f*f,f3=f2*f,o=[];
+ for(let j=1;j<a.length;j++){const m0=i?(b[j]-p[j])/(b[0]-p[0])*h:0,m1=i<n-2?(q[j]-a[j])/(q[0]-a[0])*h:0;o.push((2*f3-3*f2+1)*a[j]+(f3-2*f2+f)*m0+(3*f2-2*f3)*b[j]+(f3-f2)*m1);}return o;}
+const atTab=(T,x)=>{const n=T.length;if(x<=T[0][0])return T[0][1];for(let i=1;i<n;i++)if(x<=T[i][0])return lerp(T[i-1][1],T[i][1],(x-T[i-1][0])/(T[i][0]-T[i-1][0]));return T[n-1][1];};
+const atG=(x,s)=>Math.exp(-x*x/(2*s*s));
+const atPlat=(la,lo)=>sstep(26.5,30,la)*(1-sstep(36,40,la))*sstep(76,82,lo)*(1-sstep(98,104,lo));
+// geostrophic wind from a pressure field, slowed and turned towards low pressure by friction
+function atWind(max,add){const {w,h,d,x0,y0}=AG,{P:p,U,V}=AF,ca=Math.cos(.38)*.72,sa=Math.sin(.38)*.72;
+ for(let j=0;j<h;j++){const la=y0+j*d,f=1.4584e-4*Math.sin(Math.max(Math.abs(la),13)*D2R),ky=100/(1.2*f*111200*2*d),kx=ky/Math.max(Math.cos(la*D2R),.2);
+  for(let i=0;i<w;i++){const o=j*w+i,px=(p[j*w+Math.min(i+1,w-1)]-p[j*w+Math.max(i-1,0)])*kx,py=(p[Math.min(j+1,h-1)*w+i]-p[Math.max(j-1,0)*w+i])*ky;
+   let u=-py*ca-px*sa,v=px*ca-py*sa;if(add){const q=add(la,x0+i*d);u+=q[0];v+=q[1];}
+   const s=Math.hypot(u,v),k=s>max*.5?(max*.5+(max*.5)*Math.tanh((s-max*.5)/(max*.5)))/s:1;U[o]=u*k;V[o]=v*k;}}}
+
+// --- cold wave: hours 0-168 ---
+const CW={
+ // control points of the cold front from its western tail to the low: lat,lon x6
+ fr:[[0,47,76,49,87,50,97,51,105,53,112,56,118],[24,43,80,44,91,44.5,101,45.5,109,48,117,52,123],[48,39.5,90,38.5,99,37.5,106,38,114,41.5,121.5,48,128],[72,34,99,31.5,104,30.5,110,31,117,35,126,44,137],
+  [96,28,101,25.5,105,24,110,24.5,117.5,28.5,128,43,150],[120,24.5,101,22,105,20,110,20,118.5,24,131,45,163],[144,23,101,19.5,105,17,110,17,120,21,133,48,172],[168,22,101,18.5,105,15.5,110,15.5,120,19,135,50,178]],
+ low:[[0,1006],[24,1000],[48,994],[72,986],[96,976],[132,970],[168,974]],
+ hi:[[0,54,92,1050],[24,51,96,1060],[48,48,101,1067],[72,43,106,1063],[96,37,110.5,1052],[120,33,115,1042],[144,31.5,120,1035],[168,31,125,1029]],
+ back:[[0,1040],[48,1034],[96,1040],[168,1040]],
+ str:[[0,.35],[24,.6],[48,.85],[66,1],[104,1],[132,.6],[168,.22]],
+ base:[[-10,27],[5,26.5],[15,24],[20,19],[23,14.5],[27,9],[30,6],[34,2],[38,-3],[42,-9],[46,-16],[50,-22],[56,-27],[64,-32],[78,-32]],
+ drop:[[8,1],[14,3],[18,5.5],[23,10],[28,12],[34,13],[40,12],[48,10],[58,7]],
+ sea:[[10,1],[20,3],[30,8],[40,12],[50,18],[60,20]],
+ wet:[[10,.4],[17,.6],[22,.95],[30,1],[34,.75],[38,.42],[43,.24],[52,.14]]};
+function* atCold(t,tc){const {w,h,d,x0,y0}=AG,A=AF,c=atKey(CW.fr,t),low=atKey(CW.low,t)[0],hi=atKey(CW.hi,t),bk=atKey(CW.back,t)[0],str=atKey(CW.str,t)[0];
+ const L=[c[10],c[11]],pts=[];
+ for(let i=0;i<5;i++){const g=k=>[c[2*Math.max(0,Math.min(5,k))],c[2*Math.max(0,Math.min(5,k))+1]],p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+  for(let s=0;s<5;s++){const f=s/5,q=j=>.5*(2*p1[j]+(p2[j]-p0[j])*f+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*f*f+(3*p1[j]-p0[j]-3*p2[j]+p3[j])*f*f*f);const lo=q(1);pts.push([q(0)+.55*Math.sin(lo*.55+t*.03)*Math.min(1,(5-i)/2),lo]);}}
+ pts.push(L);const M=pts.length-1,sg=pts.slice(0,M).map((a,i)=>{const b=pts[i+1],k=Math.cos((a[0]+b[0])/2*D2R),dx=(b[1]-a[1])*k,dy=b[0]-a[0];return [a[1],a[0],dx,dy,dx*dx+dy*dy];});
+ const nv=[];for(let k=0;k<=M;k++){let x=0,y=0;for(const q of [sg[k-1],sg[k]])if(q){const l=Math.sqrt(q[4]);x-=q[3]/l;y+=q[2]/l;}nv.push([x,y]);} // side of a corner: mean of the normals that meet there
+ const SA=Float64Array.from(sg.flat());
+ A.front=pts;A.low=[L[0],L[1],low];A.high=hi;A.ty=null;A.str=str;
+ for(let j=0,o=0;j<h;j++){const la=y0+j*d,cl=Math.cos(la*D2R);for(let i=0;i<w;i++,o++){const lo=x0+i*d;
+  const dl=(lo-L[1])*Math.cos((la+L[0])/2*D2R),dy=la-L[0],dh=(lo-hi[1])*Math.cos((la+hi[0])/2*D2R),hy=la-hi[0];
+  A.P[o]=1012+(hi[2]-1012)*Math.exp(-(dh*dh/260+hy*hy/130))+(bk-1012)*.42*Math.exp(-(((lo-96)*cl)**2/520+(la-55)**2/190))-(1012-low)*Math.exp(-(dl*dl+dy*dy)/75)-1.5*atG(la-3,6);}}
+ atWind(27);yield;
+ const rec=1-.42*sstep(126,168,t);
+ for(let j=0,o=0;j<h;j++){if(j%14===13)yield;const la=y0+j*d,cl=Math.cos(la*D2R),b0=atTab(CW.base,la),dr=atTab(CW.drop,la),wet=atTab(CW.wet,la),se=atTab(CW.sea,la),wid=lerp(5.2,8.2,sstep(38,27,la)),bl=.55*(1-sstep(5,11,la))*sstep(-8,-3,la);
+  for(let i=0;i<w;i++,o++){const lo=x0+i*d;let bd=1e9,bs=1,bk2=0;
+   for(let k=0,m=0;k<M;k++,m+=5){const px=(lo-SA[m])*cl,py=la-SA[m+1],sx=SA[m+2],sy=SA[m+3];let f=(px*sx+py*sy)/SA[m+4];const f0=f;f=f<0?0:f>1?1:f;const ex=px-sx*f,ey=py-sy*f,q=ex*ex+ey*ey;
+    if(q<bd){bd=q;const n=f===0?nv[k]:f===1?nv[k+1]:null;bs=(n?ex*n[0]+ey*n[1]:sx*py-sy*px)>0?1:-1;bk2=k+(f0<0&&k===0?Math.max(f0*Math.sqrt(SA[m+4])/4,-2):f);}}
+   const s=bs*Math.sqrt(bd),al=bk2/M,tp=sstep(-.06,.12,al),ld=A.land[o],pl=atPlat(la,lo),sea=1-ld;
+   const west=.4+.6*sstep(98,107,lo),wv=.55+.75*vn(lo*.16+40-tc*.012,la*.1,3.3+tc*.02);
+   // distance behind (+) or ahead (-) of the front, in degrees
+   const warm=4*sstep(-13,-2,s)*(1-sstep(-.8,.6,s))*str,cold=sstep(-.6,5.5,s)*dr*(.45+.55*str)*(1-.45*sea)*(t<120?1:rec);
+   A.AN[o]=warm*tp-cold*sstep(pts[0][1]-14,pts[0][1]-2,lo);
+   A.T[o]=b0+sea*se-pl*13+A.AN[o];
+   const wd=wid*(1-.5*sstep(.62,.95,al)),near=Math.hypot((lo-L[1])*Math.cos((la+L[0])/2*D2R),la-L[0]),band=sstep(-1.4,.5,s)*(1-sstep(wd*.36,wd,s))*tp*(1-.8*sstep(8,3.5,near));
+   // comma cloud wrapped round the low
+   const lx=(lo-L[1])*Math.cos((la+L[0])/2*D2R)/9.5,ly=(la-L[0])/9.5,r=Math.hypot(lx,ly);let com=0;
+   if(r<1.5){let q=Math.atan2(ly,lx)+1.95+2.1*Math.log(r+.06);q=q-2*Math.PI*Math.round(q/(2*Math.PI));com=Math.exp(-q*q/(.34+.22*r))*sstep(1.5,.75,r)*sstep(1008,990,low);com=Math.max(com,.75*atG(r,.13)*sstep(1004,988,low));}
+   const spd=Math.hypot(A.U[o],A.V[o]);
+   const street=sea*sstep(1.5,6,s)*(1-sstep(15,25,s))*sstep(5,11,spd)*sstep(18,24,la)*(1-sstep(46,52,la))*sstep(116,121,lo);
+   const strat=ld*sstep(2,6,s)*(1-sstep(9,14,s))*sstep(33,29,la)*sstep(99,104,lo)*sstep(20,22,la)*str;
+   A.cs[o]=Math.min(1,Math.max(band*(.66+.34*wet)*(.35+.65*west)*(.5+.5*str)*(.72+.4*wv),com*.95));
+   A.cc[o]=Math.min(1,bl*(.3+1.1*vn(lo*.11-tc*.006,la*.17,5.5+tc*.008))+.35*band*sstep(30,24,la)*wv*str);
+   A.cl[o]=Math.min(1,Math.max(street*.95,strat*.85,.22*sea*(1-sstep(-1,2,s))*sstep(8,14,la)));
+   A.ci[o]=Math.min(1,.75*sstep(-9,-2,s)*(1-sstep(-.5,1.5,s))*tp*(.4+.6*str)+.4*sstep(.9,1.3,r)*sstep(2.1,1.5,r)*(lx>-.2?1:0));
+   let rn=sstep(-.9,.6,s)*(1-sstep(wid*.36,wid*.78,s))*tp*wet*west*(.2+.8*str)*(.35+.85*wv)*(ld>.5?1:1.1);
+   rn=Math.max(rn,com*.6*sstep(1.1,.6,r));
+   // cold air crossing warm water: snow showers on the windward coasts of Japan and northern Shandong
+   const jp=Math.max(atG(la-38.5,2.6)*atG((lo-138.5)*cl,1.9),atG(la-37.4,.8)*atG((lo-121.4)*cl,1.3))*sstep(3,8,s)*sstep(5,10,spd);
+   A.R[o]=Math.min(1,Math.max(rn,jp*.6));A.cl[o]=Math.max(A.cl[o],jp);
+   A.SN[o]=sstep(2.2,-.6,A.T[o]-(jp>.25?4:0));A.IN[o]=0;}}}
+
+// --- subtropical high: days 0-138 = 15 May - 30 Sep ---
+const SH_={
+ ridge:[[0,16.5],[16,18],[27,19.5],[34,23.5],[46,24.2],[56,25],[63,28],[70,30.5],[88,32],[100,31],[109,28],[118,25],[128,23],[138,21.5]],
+ west:[[0,127],[16,122],[32,117],[46,115],[56,116],[64,112],[72,107],[88,103],[98,107],[108,114],[113,124],[118,132],[122,131],[129,121],[138,121]],
+ b:[[0,5.4],[40,6.4],[70,7.6],[90,8],[110,6.8],[138,5.8]],
+ wet:[[0,.7],[12,.9],[30,.95],[40,1],[56,.9],[70,.8],[96,.72],[112,.45],[138,.35]],
+ seas:[[0,-1],[30,-.35],[60,0],[88,0],[108,-.45],[138,-1.15]],
+ // typhoons steered round the high: day, lat, lon, strength, extratropical
+ ty:[{n:'西行台风',p:[[72,13,142,.15,0],[74,15.5,136.5,.45,0],[76,18.5,130.5,.75,0],[78,21.5,125,.8,0],[79.4,24,120.5,.7,0],[80.4,25.6,117.5,.4,0],[82,27,113.5,.1,0]]},
+  {n:'转向台风',p:[[112,14,140,.15,0],[114,17.5,135,.5,0],[116,21.5,130.5,.85,0],[118,25.8,128,.85,0],[120,31,130.5,.7,.1],[121.4,36.5,138,.5,.6],[123,43,149,.25,1]]}]};
+function* atHigh(t,tc){const {w,h,d,x0,y0}=AG,A=AF,wob=Math.sin(t*.62)*.7+Math.sin(t*.27+1)*.7;
+ const rd=atKey(SH_.ridge,t)[0]+wob*.55,W=atKey(SH_.west,t)[0]-wob*2.1,b=atKey(SH_.b,t)[0],wet=atKey(SH_.wet,t)[0],se=atKey(SH_.seas,t)[0],jja=sstep(-1,-.1,se);
+ const LC=154,rl=lo=>rd+(lo-128)*.045;A.front=[];A.low=null;A.ridge=rd;A.west=W;A.b=b;A.high=[rl(W+24),W+24,5880];
+ A.ty=null;for(const y of SH_.ty){const p=y.p;if(t>p[0][0]&&t<p[p.length-1][0])A.ty={n:y.n,q:atKey(p,t),brg:0,y};}
+ if(A.ty){const n=atKey(A.ty.y.p,t+.1),q=A.ty.q;A.ty.brg=Math.atan2((n[1]-q[1])*Math.cos(q[0]*D2R),n[0]-q[0]);}
+ for(let j=0,o=0;j<h;j++){const la=y0+j*d;for(let i=0;i<w;i++,o++){const lo=x0+i*d,x=lo<LC?(lo-LC)/(LC-W):(lo-LC)/42,y=(la-rl(lo))/b,e=x*x+y*y;
+  A.IN[o]=e;A.AN[o]=5880+30*(1-e)/(1+.22*e)-Math.max(0,la-rl(lo)-10)*7; // 500 hPa height, in A.AN until the contours are drawn
+  A.P[o]=1008+8*Math.exp(-e*.6)-(9*jja+2)*Math.exp(-(((lo-78)/15)**2)-((la-27)/8)**2)-.22*Math.max(0,la-46);}}
+ if(A.ty){const q=A.ty.q;for(let j=0,o=0;j<h;j++)for(let i=0;i<w;i++,o++){const la=y0+j*d,lo=x0+i*d,r2=((lo-q[1])*Math.cos(la*D2R))**2+(la-q[0])**2;if(r2<120)A.P[o]-=22*q[2]*Math.exp(-r2/14);}}
+ atWind(20,(la,lo)=>{const k=atG(la-11,6)*(1-sstep(108,128,lo))*(.4+.6*jja);return [6*k+2.5*atG(la-50,9),2*k];});yield;
+ for(let j=0,o=0;j<h;j++){if(j%18===17)yield;const la=y0+j*d;for(let i=0;i<w;i++,o++){const lo=x0+i*d,e=A.IN[o],ins=1-sstep(.62,1.2,e),ld=A.land[o],pl=atPlat(la,lo);
+  // rain belt on the north-western flank, 8 degrees or so from the ridge, bending round the western tip
+  const cen=rl(Math.max(lo,W))+7.4-Math.max(0,W-2-lo)*.3+1.1*Math.sin(lo*.21+tc*.018)+.7*Math.sin(lo*.5-tc*.03),y=la-cen;
+  const along=sstep(97,107,lo)*(1-sstep(140,155,lo)),mcs=sstep(.3,.78,vn(lo*.17-tc*.05,7.7+tc*.012,2.1)),belt=along*wet*(1-ins);
+  const aut=sstep(112,122,t)*atG(la-32,2.6)*atG(lo-106,4.5); // autumn rain in western China
+  const mon=jja*(1-ins),pop=.5+.7*vn(lo*.35-tc*.02,la*.35,tc*.03);
+  const itcz=atG(la-(6+4*jja),3.6)*sstep(96,108,lo),indo=atG(la-17,6)*atG(lo-98,9),ind=atG(la-22,5)*atG(lo-85,8),tib=atPlat(la+1.5,lo);
+  const ty=A.ty?atG(Math.hypot((lo-A.ty.q[1])*Math.cos(la*D2R),la-A.ty.q[0]),6)*Math.min(1,A.ty.q[2]*2):0;
+  A.cs[o]=Math.min(1,Math.max(belt*atG(y-.6,2.5)*(.55+.45*mcs),aut*.8,.5*sstep(40,46,la)*sstep(.5,.8,vn(lo*.09-tc*.03,la*.12,9+tc*.004))));
+  A.cc[o]=Math.min(1,Math.max(belt*atG(y+.3,1.9)*(.35+.75*mcs),mon*Math.max(indo*.85,ind*.85,tib*.6)*pop,(1-ins)*itcz*.6*pop,(1-ins)*.42*jja*ld*atG(la-24,5)*pop*sstep(100,106,lo)))*(1-ty);
+  A.cl[o]=Math.min(1,ins*(ld>.5?.16:.3)+.18*(1-ins));
+  A.ci[o]=Math.min(1,belt*atG(y-4,2.6)*.6+.2*mon*(indo+tib));
+  A.R[o]=Math.min(1,Math.max(belt*atG(y,1.6)*(.3+.8*mcs),aut*.55,mon*Math.max(indo,ind,tib*.35)*(pop-.45)*.8,ty*.9*sstep(6,2.5,A.ty?Math.hypot((lo-A.ty.q[1])*Math.cos(la*D2R),la-A.ty.q[0]):9)));
+  const nl=Math.abs(la-26);
+  A.T[o]=33.4-nl*.2+se*(2.5+Math.max(0,la-20)*.36)+(ld>.5?ins*5.4:-3.4)-pl*13-6.5*Math.min(1,A.R[o]*1.25)-Math.max(0,la-48)*.25-1.5*A.cs[o];
+  A.SN[o]=0;A.SC[o]=0;}}}
+const atGen=(k,t)=>k==='cold'?atCold(t,t):atHigh(t,t*8.4),atFull=g=>{while(!g.next().done);};
+const atAt=(F,la,lo)=>{const {w,h,d,x0,y0}=AG,x=Math.max(0,Math.min(w-1.001,(lo-x0)/d)),y=Math.max(0,Math.min(h-1.001,(la-y0)/d)),i=x|0,j=y|0,f=x-i,g=y-j,o=j*w+i;return (F[o]*(1-f)+F[o+1]*f)*(1-g)+(F[o+w]*(1-f)+F[o+w+1]*f)*g;};
+// one run through a process: city series and, for the cold wave, how much snow has settled by when
+const AT_CITY={cold:[['哈尔滨',45.8,126.6,-17],['呼和浩特',40.8,111.7,-9],['北京',39.9,116.4,-2],['西安',34.3,108.9,2],['武汉',30.6,114.3,5],['上海',31.2,121.5,6],['广州',23.1,113.3,15]],
+ high:[['北京',39.9,116.4],['郑州',34.7,113.6],['武汉',30.6,114.3],['重庆',29.6,106.5],['上海',31.2,121.5],['广州',23.1,113.3],['东京',35.7,139.7]]};
+const AT_LEN={cold:168,high:138},AT_STEP={cold:4,high:1},atRun={};
+function atCity(k,c){const T=k==='cold'?c[3]+atAt(AF.AN,c[1],c[2]):atAt(AF.T,c[1],c[2]),R=atAt(AF.R,c[1],c[2]),sn=k==='cold'&&T<1.2,cl=Math.max(atAt(AF.cs,c[1],c[2]),atAt(AF.cc,c[1],c[2]),atAt(AF.cl,c[1],c[2])),mix=k==='cold'&&T>=1.2&&T<3;
+ return {T,R,w:R>.16?(sn?(R>.5?'大雪':R>.3?'中雪':'小雪'):mix?'雨夹雪':k==='cold'?(R>.55?'中雨':'小雨'):R>.62?'暴雨':R>.4?'大雨':R>.26?'中雨':'小雨'):k==='high'&&Math.round(T)>=35?'高温':cl>.5?'阴':cl>.24?'多云':'晴',c:R>.16?(sn?'s':'r'):k==='high'&&Math.round(T)>=35?'h':''};}
+function* atPrep(k){const n=Math.round(AT_LEN[k]/AT_STEP[k])+1,o={n,city:AT_CITY[k].map(()=>[]),snow:[],done:false};atRun[k]=o;
+ const acc=new Float32Array(AN);if(k==='cold')for(let q=0;q<AN;q++)acc[q]=AF.land[q]*sstep(42,50,AG.y0+(q/AG.w|0)*AG.d);
+ for(let i=0;i<n;i++){const t=i*AT_STEP[k];atFull(atGen(k,t));
+  AT_CITY[k].forEach((c,j)=>o.city[j].push(atCity(k,c)));
+  if(k==='cold'){const s=new Uint8Array(AN);for(let q=0;q<AN;q++){const T=AF.T[q];acc[q]=Math.max(0,Math.min(1.2,acc[q]+AF.R[q]*AF.SN[q]*.16-Math.max(0,T-1.5)*.012));s[q]=Math.min(255,acc[q]*255);}o.snow.push(s);}yield;}
+ o.done=true;}
+// --- picture: noise, clouds, ground, precipitation, wind ---
+const AP={k:'cold',t:0,mul:1,tc:0,lastT:-1,lastU:0,step:null,job:null,ready:false,end:false,pick:null,fade:0},atSt={cold:null,high:null};
+const atTex=()=>{const t=new THREE.DataTexture(new Uint8Array(AN*4),AG.w,AG.h,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;return t;};
+const atA=atTex(),atB=atTex(),atC=atTex();
+const AN_S=512,atN=new THREE.DataTexture(new Uint8Array(AN_S*AN_S*4),AN_S,AN_S,THREE.RGBAFormat);
+atN.wrapS=atN.wrapT=THREE.RepeatWrapping;atN.magFilter=THREE.LinearFilter;atN.minFilter=THREE.LinearMipmapLinearFilter;atN.generateMipmaps=true;atN.anisotropy=4;
+// tiling noise: r soft billows, g cauliflower tops, b wisps, a a second set of billows for bending the rest. Built in slices so the page keeps moving
+function* atNoise(){
+ const gr=(x,y,p,s)=>{const X=Math.floor(x),Z=Math.floor(y),fx=x-X,fy=y-Z,m=a=>((a%p)+p)%p,g=(i,j,dx,dy)=>{const q=P[(P[(m(i)+s*17)&255]+m(j))&255]/256*6.2832;return Math.cos(q)*dx+Math.sin(q)*dy;};
+  const u=fx*fx*fx*(fx*(fx*6-15)+10),v=fy*fy*fy*(fy*(fy*6-15)+10);return lerp(lerp(g(X,Z,fx,fy),g(X+1,Z,fx-1,fy),u),lerp(g(X,Z+1,fx,fy-1),g(X+1,Z+1,fx-1,fy-1),u),v);};
+ const wo=(x,y,p,s)=>{const X=Math.floor(x),Z=Math.floor(y),m=a=>((a%p)+p)%p;let d=9;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const h=P[(P[(m(X+i)+s*29)&255]+m(Z+j))&255],a=X+i+RR[h]-x,b=Z+j+RR[P[h]]-y,q=a*a+b*b;if(q<d)d=q;}return Math.sqrt(d);};
+ const N=AN_S,D=atN.image.data,F=new Float32Array(N*N*4);
+ for(let y=0;y<N;y++){for(let x=0;x<N;x++){const u=x/N,v=y/N,o=(y*N+x)*4;let r=0,a=.5,p=4;for(let i=0;i<6;i++){r+=a*gr(u*p,v*p,p,i);a*=.55;p*=2;}
+   let g=0;a=.55;p=7;for(let i=0;i<3;i++){g+=a*(1-wo(u*p,v*p,p,i+7));a*=.5;p*=2;}
+   const wx=.09*gr(u*4,v*4,4,9),wy=.09*gr(u*4,v*4,4,11);let b=0;a=.5;p=6;for(let i=0;i<4;i++){b+=a*(1-Math.abs(gr((u+wx)*p,(v+wy)*p,p,i+12))*2.4);a*=.55;p*=2;}
+   let f=0;a=.5;p=5;for(let i=0;i<5;i++){f+=a*gr(u*p,v*p,p,i+20);a*=.5;p*=2;}F[o]=r;F[o+1]=g;F[o+2]=b;F[o+3]=f;}if(y%8===7)yield;}
+ for(let c=0;c<4;c++){const s=Float32Array.from({length:4096},(_,i)=>F[((i*6151)%(N*N))*4+c]).sort(),lo=s[41],hi=s[4054];for(let i=c;i<F.length;i+=4)D[i]=Math.max(0,Math.min(255,(F[i]-lo)/(hi-lo)*255));}
+ atN.needsUpdate=true;}
+const atCen=[33,114],atE=(()=>{const c=ll2v(...atCen).normalize(),e=new THREE.Vector3().crossVectors(Y,c).normalize();return [e,new THREE.Vector3().crossVectors(c,e),c];})();
+const atU={tA:{value:atA},tB:{value:atB},tC:{value:atC},tN:{value:atN},tBg:{value:null},cE:{value:atE[0]},cN:{value:atE[1]},cC:{value:atE[2]},uT:{value:0},uA:{value:0},uRain:{value:1},uSt:{value:1},uCl:{value:1}};
+const atMat=new THREE.ShaderMaterial({uniforms:atU,extensions:{derivatives:true},transparent:true,depthWrite:false,
+vertexShader:`varying vec3 vL;void main(){vL=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`precision highp float;uniform sampler2D tA,tB,tC,tN,tBg;uniform vec3 cE,cN,cC;uniform float uT,uA,uRain,uSt,uCl;varying vec3 vL;
+vec2 guv(vec2 ll){return vec2((ll.x-50.)/1.25+.5,(ll.y+8.)/1.25+.5)/vec2(107.,70.);}
+// x: how much it covers, y: how high the tops are
+vec2 dens(vec2 q,vec4 a,vec2 sd){
+ vec4 n1=texture2D(tN,q*1.55+sd),n2=texture2D(tN,q*4.7+sd*1.3+(n1.ra-.5)*.16),n3=texture2D(tN,q*14.3+sd*2.1+(n2.ra-.5)*.2);
+ float soft=n1.r*.46+n2.r*.34+n3.r*.2,puff=n2.g*.5+n3.g*.5;
+ vec2 qs=vec2(dot(q,vec2(.95,.3)),dot(q,vec2(-.3,.95)))+(n1.ra-.5)*.13;
+ float w=texture2D(tN,qs*vec2(1.1,4.2)+sd).b,w2=texture2D(tN,qs*vec2(3.1,10.5)+sd*1.7).r,fib=w*.6+w2*.4;
+ float f=smoothstep(.05,.95,a.r*1.55-.28+(soft*.5+fib*.5-.5)*1.35)*smoothstep(0.,.1,a.r);
+ float c=smoothstep(.0,.55,a.g*1.4-.46+(n1.g*.35+puff*.65-.5)*1.7)*smoothstep(0.,.1,a.g);
+ float al=dot(q,vec2(.6,-.8)),ac=dot(q,vec2(.8,.6));
+ float st=texture2D(tN,vec2(al*2.1,ac*17.)+sd+(n2.ra-.5)*.1).r;
+ float l=smoothstep(0.,.6,a.b*1.15-.38+(mix(puff,st*.62+n3.g*.38,uSt*smoothstep(.2,.45,a.b))-.5)*1.35)*(.12+.76*a.b);
+ float ci=smoothstep(0.,.9,a.a*1.15-.4+(fib*.75+soft*.25-.5)*1.25)*.6;
+ float cov=1.-(1.-f*.98)*(1.-c*.97)*(1.-l)*(1.-ci*.7);
+ return vec2(cov,f*(.22+.38*soft+.16*puff+.42*fib)+c*(.45+.75*puff)+l*(.1+.4*puff)+ci*.1);}
+void main(){
+ vec3 p=normalize(vL);float la=asin(p.y)*57.29578,lo=mod(atan(p.z,-p.x)*57.29578+180.,360.);
+ vec2 q=vec2(dot(p,cE),dot(p,cN))*sqrt(2./max(1.+dot(p,cC),.02));
+ float w=smoothstep(51.,64.,lo)*(1.-smoothstep(168.,181.,lo))*smoothstep(-7.,4.,la)*(1.-smoothstep(63.,75.,la));
+ float ua=fract((lo+180.)/360.),ub=fract((lo+180.)/360.+.5)-.5; // whichever has no seam here
+ float bg=texture2D(tBg,vec2(fwidth(ua)<=fwidth(ub)?ua:ub,la/180.+.5)).a;
+ vec2 d=vec2(0.),d2=vec2(0.);vec4 b=vec4(0.);
+ if(w>0.){
+  vec4 k=texture2D(tN,q*2.1),k2=texture2D(tN,q*6.3+.37);vec2 ww=(vec2(k.r,k.a)-.5)*2.6+(vec2(k2.r,k2.a)-.5)*1.3;ww.x/=max(cos(la/57.3),.3);
+  vec2 g=guv(vec2(lo,la)+ww);vec4 a=texture2D(tA,g);b=texture2D(tB,g);
+  vec2 v=(texture2D(tC,guv(vec2(lo,la))).ba*255.-128.)/3.;                       // steering wind, m/s
+  float f1=fract(uT/18.),f2=fract(uT/18.+.5),m=abs(2.*f1-1.);vec2 o=v*.0102;     // 18 h of drift, in globe radii
+  vec2 s1=vec2(floor(uT/18.)*.37,.1),s2=vec2(floor(uT/18.+.5)*.37+.19,.63);
+  vec2 L=vec2(-.0085,.0055);
+  d=mix(dens(q-o*(f1-.5),a,s1),dens(q-o*(f2-.5),a,s2),m);
+  d2=mix(dens(q+L-o*(f1-.5),a,s1),dens(q+L-o*(f2-.5),a,s2),m);
+  d.x=smoothstep(.0,.95,d.x);d2.x=smoothstep(.0,.95,d2.x);}
+ float O=mix(bg*.8,d.x,w);
+ float r=smoothstep(.1,.6,b.r)*w*uRain,sn=b.g;
+ float sh=clamp(.60+(d.y-d2.y)*1.7+d.y*.36,0.,1.);
+ vec3 col=mix(vec3(.42,.50,.63),vec3(1.),mix(1.,sh,w));
+ col=mix(col,col*mix(vec3(.40,.60,1.),vec3(.74,.76,1.),sn),r*.55);
+ float S=max(d2.x-d.x,0.)*.34*w;
+ O*=uCl*uA;S*=uCl*uA*(1.-O);
+ float A=O+S;if(A<.004)discard;
+ gl_FragColor=vec4(col*O/A,A*.985);
+}`});
+const atMesh=new THREE.Mesh(new THREE.SphereGeometry(1.014,192,144),atMat);atMesh.renderOrder=1;
+const atG3=new THREE.Group();atG3.visible=false;earth.add(atG3);atG3.add(atMesh);
+uni.tAtB.value=atB;uni.tAtN.value=atN;uni.uAtE.value.copy(atE[0]);uni.uAtN.value.copy(atE[1]);
+
+// rain and snow: marks that fall a few pixels on screen, born where the model rains
+const APN=2600,prP=new Float32Array(APN*3),prA=new Float32Array(APN*4),prG=new THREE.BufferGeometry();
+prG.setAttribute('position',new THREE.BufferAttribute(prP,3));prG.setAttribute('aS',new THREE.BufferAttribute(prA,4));for(let i=0;i<APN;i++){prA[i*4]=Math.random();prA[i*4+1]=Math.random();}
+const prU={uPx:{value:1},uSz:{value:1}},prM=new THREE.Points(prG,new THREE.ShaderMaterial({uniforms:prU,transparent:true,depthWrite:false,
+ vertexShader:`attribute vec4 aS;uniform float uPx;uniform float uSz;varying float vS;varying float vA;varying float vR;void main(){vS=aS.z;vR=aS.y;vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(w.xyz);
+  vA=aS.w*mix(.5,.85,aS.z)*smoothstep(0.,.18,aS.x)*(1.-smoothstep(.75,1.,aS.x))*smoothstep(.05,.3,dot(n,normalize(cameraPosition-w.xyz)));
+  gl_Position=projectionMatrix*viewMatrix*w;float H=mix(16.,10.,aS.z)*uPx;gl_Position.y+=(.5-aS.x)*H*gl_Position.w;gl_Position.x+=mix(-(.5-aS.x)*.22*H,sin(aS.x*6.+aS.y*40.)*2.5*uPx,aS.z)*gl_Position.w*.7;
+  gl_PointSize=vA<.01?0.:mix(9.,3.4+2.*aS.y,aS.z)*uSz;}`,
+ fragmentShader:`varying float vS;varying float vA;varying float vR;void main(){vec2 p=gl_PointCoord-.5;float a;vec3 c;
+  if(vS>.5){float r=length(p)*2.;a=1.-smoothstep(.55,1.,r);c=mix(vec3(1.),vec3(.36,.42,.78),smoothstep(.45,.8,r));}
+  else{float x=p.x+p.y*.24;a=(1.-smoothstep(.02,.075,abs(x)))*(1.-smoothstep(.3,.5,abs(p.y)));c=vec3(.06,.2,.72);}
+  a*=vA;if(a<.02)discard;gl_FragColor=vec4(c,a);}`}));prM.frustumCulled=false;prM.renderOrder=3;atG3.add(prM);
+const prCdf=new Float32Array(AN);let prSum=0;
+function prSpawn(i){let q=Math.random()*prSum,a=0,b=AN-1;while(a<b){const m=(a+b)>>1;if(prCdf[m]<q)a=m+1;else b=m;}
+ const lo=AG.x0+(a%AG.w+Math.random()-.5)*AG.d,la=AG.y0+((a/AG.w|0)+Math.random()-.5)*AG.d,v=ll2v(la,lo,1.0155);prP.set([v.x,v.y,v.z],i*3);prA[i*4+2]=AF.SN[a]>Math.random()?1:0;prA[i*4+3]=prSum>0&&i<APN*Math.min(1,prSum/330)?1:0;}
+function prStep(dt){for(let i=0;i<APN;i++){const o=i*4;prA[o]+=dt*(prA[o+2]>.5?.55:1.5)*(.8+.4*prA[o+1]);if(prA[o]>=1){prA[o]%=1;prSpawn(i);}}prG.attributes.position.needsUpdate=prG.attributes.aS.needsUpdate=true;}
+
+// wind: short comet-like strokes carried by the model wind
+const WN=1000,wdP=new Float32Array(WN*3),wdD=new Float32Array(WN*3),wdC=new Float32Array(WN*4),wd=[...Array(WN)].map(()=>({a:0,l:0,la:0,lo:0})),wdG=new THREE.InstancedBufferGeometry();
+wdG.setAttribute('position',new THREE.Float32BufferAttribute([0,1,0,0,-1,0,1,1,0,1,-1,0],3));wdG.setIndex([0,1,2,1,3,2]);[['aP',wdP,3],['aD',wdD,3],['aC',wdC,4]].forEach(([k,a,n])=>wdG.setAttribute(k,new THREE.InstancedBufferAttribute(a,n)));wdG.instanceCount=WN;
+const wdM=new THREE.Mesh(wdG,new THREE.ShaderMaterial({uniforms:{uRes:rtRes},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ vertexShader:`attribute vec3 aP;attribute vec3 aD;attribute vec4 aC;uniform vec2 uRes;varying vec4 vC;varying float vX;
+ void main(){vC=aC;vX=position.x;mat4 m=projectionMatrix*modelViewMatrix;vec4 a=m*vec4(aP,1.),b=m*vec4(normalize(aP-aD)*length(aP),1.);vec2 d=(b.xy/b.w-a.xy/a.w)*uRes;d=length(d)>1e-4?normalize(d):vec2(1.,0.);
+  gl_Position=mix(a,b,position.x);gl_Position.xy+=vec2(-d.y,d.x)*position.y*mix(1.5,.35,position.x)/uRes*2.*gl_Position.w;}`,
+ fragmentShader:`varying vec4 vC;varying float vX;void main(){gl_FragColor=vec4(vC.rgb,vC.a*pow(1.-vX,1.3));}`}));wdM.frustumCulled=false;wdM.renderOrder=4;atG3.add(wdM);
+function wdStep(dt){const cold=AP.k==='cold',c=[0,0,0];
+ for(let i=0;i<WN;i++){const p=wd[i];p.a+=dt;if(p.a>=p.l||p.lo<62||p.lo>172||p.la<-2||p.la>68){p.a=0;p.l=1.4+Math.random()*2.6;p.lo=66+Math.random()*102;p.la=Math.asin(Math.random()*.93)/D2R;}
+  const u=atAt(AF.U,p.la,p.lo),v=atAt(AF.V,p.la,p.lo),s=Math.hypot(u,v),cl=Math.max(Math.cos(p.la*D2R),.3);p.la+=v*dt*.19;p.lo+=u*dt*.19/cl;
+  if(cold){const n=atAt(AF.AN,p.la,p.lo),f=sstep(-1,-6,n),g=sstep(.6,2.4,n);c[0]=lerp(lerp(.86,1,g),.42,f);c[1]=lerp(lerp(.9,.76,g),.84,f);c[2]=lerp(lerp(.96,.46,g),1,f);}
+  else{const wet=sstep(1,2,atAt(AF.IN,p.la,p.lo))*sstep(0,4,v)*sstep(38,32,p.la);c[0]=lerp(1,.45,wet);c[1]=lerp(.84,1,wet);c[2]=lerp(.52,.85,wet);}
+  const q=ll2v(p.la,p.lo,1.019),e=ll2v(p.la+v*.01,p.lo+u*.01/cl,1.019).sub(q).multiplyScalar(17);wdP.set([q.x,q.y,q.z],i*3);wdD.set([e.x,e.y,e.z],i*3);
+  wdC.set([c[0],c[1],c[2],.9*sstep(1.5,7,s)*sstep(0,.35,p.a)*sstep(0,.5,p.l-p.a)],i*4);}
+ for(const k of ['aP','aD','aC'])wdG.attributes[k].needsUpdate=true;}
+
+// lines: isobars, the 588 line, the cold front, a typhoon track
+const atIsoM=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xdce9ff,transparent:true,opacity:.34,depthWrite:false}));atIsoM.renderOrder=2;
+const at588=new THREE.Mesh(new THREE.BufferGeometry(),rtMat(1.6)),atFr=new THREE.Mesh(new THREE.BufferGeometry(),rtMat(1.7)),atTk=new THREE.Mesh(new THREE.BufferGeometry(),rtMat(1));
+const atTri=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0x3f8cff,side:THREE.DoubleSide,transparent:true,depthWrite:false}));
+[atIsoM,at588,atFr,atTri,atTk].forEach((m,i)=>{m.frustumCulled=false;if(i)m.renderOrder=3;atG3.add(m);});
+function atIso(F,lv){const {w,h,d,x0,y0}=AG,S=[]; // marching squares; returns lat,lon pairs
+ for(let j=4;j<h-3;j++)for(let i=4;i<w-6;i++){const o=j*w+i,a=F[o],b=F[o+1],c=F[o+w+1],e=F[o+w],mn=Math.min(a,b,c,e),mx=Math.max(a,b,c,e);
+  for(const L of lv){if(L<=mn||L>mx)continue;const p=[],la=y0+j*d,lo=x0+i*d;
+   if((a<L)!==(b<L))p.push([la,lo+d*(L-a)/(b-a)]);if((b<L)!==(c<L))p.push([la+d*(L-b)/(c-b),lo+d]);if((e<L)!==(c<L))p.push([la+d,lo+d*(L-e)/(c-e)]);if((a<L)!==(e<L))p.push([la+d*(L-a)/(e-a),lo]);
+   for(let k=0;k+1<p.length;k+=2)S.push(p[k],p[k+1]);}}return S;}
+function atRib(mesh,S,col,R=1.02,fade=false){const n=S.length/2,Pp=new Float32Array(n*12),O=new Float32Array(n*12),Sd=new Float32Array(n*4),C=new Float32Array(n*16),I=[];
+ for(let i=0;i<n;i++){const a=ll2v(S[2*i][0],S[2*i][1],R),b=ll2v(S[2*i+1][0],S[2*i+1][1],R);[[a,b,1],[a,b,-1],[b,a,-1],[b,a,1]].forEach(([x,y,q],k)=>{const v=i*4+k;Pp.set([x.x,x.y,x.z],v*3);O.set([y.x,y.y,y.z],v*3);Sd[v]=q;C.set(col,v*4);if(fade)C[v*4+3]*=1-sstep(150,172,S[2*i][1]);});const v=i*4;I.push(v,v+1,v+2,v+1,v+3,v+2);}
+ const g=new THREE.BufferGeometry();[['position',Pp,3],['other',O,3],['side',Sd,1],['col',C,4]].forEach(([k,a,m])=>g.setAttribute(k,new THREE.BufferAttribute(a,m)));g.setIndex(I);mesh.geometry.dispose();mesh.geometry=g;}
+function atLines(){const cold=AP.k==='cold',shown=on('aPr');atIsoM.visible=shown;at588.visible=shown&&!cold;atFr.visible=atTri.visible=shown&&cold;atTk.visible=shown&&!cold&&!!AF.ty;if(!shown)return;
+ const F=cold?AF.P:AF.AN,S=atIso(F,cold?[985,990,995,1000,1005,1010,1015,1020,1025,1030,1035,1040,1045,1050,1055,1060,1065,1070]:[5840,5860,5890,5900]),A=new Float32Array(S.length*3);S.forEach((s,i)=>{const v=ll2v(s[0],s[1],1.0185);A[i*3]=v.x;A[i*3+1]=v.y;A[i*3+2]=v.z;});
+ atIsoM.geometry.dispose();atIsoM.geometry=new THREE.BufferGeometry();atIsoM.geometry.setAttribute('position',new THREE.BufferAttribute(A,3));
+ if(!cold){atRib(at588,atIso(AF.AN,[5880]),[1,.72,.28,.95],1.02,true);
+  if(AF.ty&&atTk._y!==AF.ty.y){atTk._y=AF.ty.y;const p=AF.ty.y.p,s=[],n=60;for(let i=0;i<n;i+=2){const g=f=>atKey(p,p[0][0]+(p[p.length-1][0]-p[0][0])*f/n).slice(0,2);s.push(g(i),g(i+1));}atRib(atTk,s,[1,1,1,.75],1.021);}return;}
+ const f=AF.front,s=[],T=[],a=Math.min(1,.25+AF.str);for(let i=0;i<f.length-1;i++)s.push(f[i],f[i+1]);atRib(atFr,s,[.25,.55,1,a]);atTri.material.opacity=a;
+ let run=1.6;for(let i=0;i<f.length-1;i++){const p=f[i],q=f[i+1],k=Math.cos(p[0]*D2R),dx=(q[1]-p[1])*k,dy=q[0]-p[0],l=Math.hypot(dx,dy);
+  while(run<l){const g=run/l,c=[p[0]+dy*g,p[1]+(dx*g)/k],ux=dx/l,uy=dy/l,z=.72;[[c[0]-uy*z,c[1]-ux*z/k],[c[0]+uy*z,c[1]+ux*z/k],[c[0]-ux*z*1.35,c[1]+uy*z*1.35/k]].forEach(e=>{const v=ll2v(e[0],e[1],1.0205);T.push(v.x,v.y,v.z);});run+=3.4;}run-=l;}
+ atTri.geometry.dispose();atTri.geometry=new THREE.BufferGeometry();atTri.geometry.setAttribute('position',new THREE.Float32BufferAttribute(T,3));}
+
+// --- timeline, labels, panel ---
+const AT_T={cold:{name:'寒潮',rate:5,ctr:[31,113],stages:[
+  [0,'冷空气堆积','第 1 天','西伯利亚和蒙古高原上的冷空气越积越重，气压升高，天空晴朗，地面极冷。'],
+  [28,'冷锋南下','第 2–3 天','冷空气冲向南方，把前方的暖空气抬起来，沿冷锋形成长条云带。北方刮起大风，下小到中雪。'],
+  [70,'越过长江','第 3–4 天','南方水汽多，云带变宽，雨很快转成雪。武汉、上海一天内降温 10 °C 以上。'],
+  [96,'抵达华南','第 5 天','冷锋推到南海后减弱。华南转为阴冷有雨，海面上冷风吹出一条条云街。'],
+  [124,'雪后晴冷','第 6–7 天','冷高压控制东部，云散天晴，积雪露出来，气温仍低，之后慢慢回升。']],
+  h1:'寒潮：冷空气怎样南下',hp:'一次典型寒潮的模拟过程：冷空气从西伯利亚南下，七天里推到南海，沿途带来大风、雨雪和降温。'},
+ high:{name:'副热带高压',rate:2,ctr:[27,118],stages:[
+  [0,'华南前汛期','5 月中–6 月中','副高还偏南，雨带停在它的西北侧，也就是华南。'],
+  [32,'江淮梅雨','6 月中–7 月中','副高第一次北跳，雨带跟到长江中下游，停留近一个月。'],
+  [62,'长江高温，华北雨季','7 月中–8 月下','副高再次北跳并向西伸，盖住长江流域。下沉空气让云散去，天天晴热；雨带移到华北。'],
+  [102,'副高南退','8 月底–9 月底','副高迅速退回南边，北方转凉变干，四川、陕西一带多秋雨，台风更容易转向日本。']],
+  h1:'副热带高压：雨带和高温跟着它走',hp:'一个典型夏季的模拟过程：副热带高压先后两次北跳，雨带跟着从华南移到江淮、再到华北，被它盖住的地方晴热少雨，台风沿它的边缘走。'}};
+const atL={hi:mkLab('','ath'),lo:mkLab('','atl'),fr:mkLab('冷锋','atf'),l5:mkLab('588 线','at5'),rn:mkLab('','atr'),ty:mkLab('','storm'),pk:mkLab('','atc pk')},atCL={cold:[],high:[]};
+for(const k in AT_CITY)AT_CITY[k].forEach(c=>{const e=mkLab('','atc');e.innerHTML='<b></b><span></span>';e.firstChild.textContent=c[0];if('呼和浩特武汉郑州重庆'.includes(c[0]))e.classList.add('le');if('北京上海'.includes(c[0]))e.classList.add('ri');if('呼和浩特西安上海郑州重庆'.includes(c[0]))e.classList.add('few');e._v=ll2v(c[1],c[2],1.004);atCL[k].push(e);});
+const atAll=[...Object.values(atL),...atCL.cold,...atCL.high];atAll.forEach(e=>e.style.opacity=0);
+const atDots={};for(const k in AT_CITY){const g=new THREE.Group();AT_CITY[k].forEach(c=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.005,10,8),new THREE.MeshBasicMaterial({color:0xffffff}));m.position.copy(ll2v(c[1],c[2],1.017));g.add(m);});g.visible=false;atG3.add(g);atDots[k]=g;}
+const atDeg=x=>`${Math.round(x)<0?'−':''}${Math.abs(Math.round(x))}°`;
+const atStage=()=>{const s=AT_T[AP.k].stages;let i=0;while(i<s.length-1&&AP.t>=s[i+1][0])i++;return i;};
+const atWhen=()=>{if(AP.k==='cold')return `第 ${Math.min(7,Math.floor(AP.t/24)+1)} 天 ${pad(Math.floor(AP.t%24))} 时`;const d=new Date(Date.UTC(2026,4,15)+Math.floor(AP.t)*864e5);return `${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日`;};
+function* atField(){const t=AP.t;yield* atGen(AP.k,t);
+ const A=atA.image.data,B=atB.image.data,C=atC.image.data,sn=atRun.cold&&atRun.cold.snow,cold=AP.k==='cold',f=t/AT_STEP.cold,i0=sn?Math.min(sn.length-1,Math.floor(f)):0,i1=sn?Math.min(sn.length-1,i0+1):0,ff=f-Math.floor(f);prSum=0;
+ for(let o=0;o<AN;o++){const q=o*4;A[q]=AF.cs[o]*255;A[q+1]=AF.cc[o]*255;A[q+2]=AF.cl[o]*255;A[q+3]=AF.ci[o]*255;
+  B[q]=AF.R[o]*255;B[q+1]=cold?AF.SN[o]*255:(1-sstep(.8,1.05,AF.IN[o]))*255;B[q+2]=cold&&sn&&sn.length?lerp(sn[i0][o],sn[i1][o],ff):0;B[q+3]=Math.max(0,Math.min(255,(AF.T[o]+45)/90*255));
+  C[q]=128+AF.U[o]*3;C[q+1]=128+AF.V[o]*3;const la=AG.y0+(o/AG.w|0)*AG.d,j=cold?11*sstep(16,30,la):6*sstep(30,42,la)*1.4; // upper clouds drift with the westerlies as well
+  C[q+2]=Math.max(0,Math.min(255,128+(AF.U[o]*.55+j)*3));C[q+3]=Math.max(0,Math.min(255,128+(AF.V[o]*.55+j*.15)*3));
+  const R=AF.R[o];prSum+=R>.14?R*Math.cos(la*D2R):0;prCdf[o]=prSum;}
+ atA.needsUpdate=atB.needsUpdate=atC.needsUpdate=true;atLines();atCyc();}
+function atCyc(){const y=AP.k==='high'&&AF.ty;cyMesh.visible=!!y&&on('aCl');cyU.uN.value=0;if(!y)return;const q=y.q,c=ll2v(q[0],q[1]).normalize(),I=q[2],p=y.y.p,e=Math.min(1,(AP.t-p[0][0])/1,(p[p.length-1][0]-AP.t)/1);
+ cyU.uN.value=1;cyU.uS.value[0].set(c.x,c.y,c.z,I);cyU.uP.value[0].set((3+6*Math.pow(I,.8))*D2R,I>.4&&q[3]<.4?.05:0,1,5.3);cyU.uM.value[0].set(Math.cos(y.brg),Math.sin(y.brg),q[3],0);cyU.uF.value[0]=e;}
+function atGrid(){if(AF.land||!maskData)return;AF.land=new Float32Array(AN);const {d:m,W,H}=maskData;for(let j=0,o=0;j<AG.h;j++)for(let i=0;i<AG.w;i++,o++){let s=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const x=Math.floor(((AG.x0+(i+b*.33)*AG.d+180)%360)/360*W)%W,y=Math.min(H-1,Math.floor((90-(AG.y0+(j+a*.33)*AG.d))/180*H));s+=m[(y*W+x)*4]>127?1:0;}AF.land[o]=s/9;}}
+// work done a little per frame after opening the mode: noise, then one dry run of the process for the city curves and the snow cover
+function* atWork(){for(const _ of atNoise())yield;AP.ready=true;for(const k of [AP.k,AP.k==='cold'?'high':'cold'])if(!atRun[k])for(const _ of atPrep(k))yield;atRows();}
+function atStep(dt){
+ if(!AT)return;atGrid();if(!AF.land||!cloudMat.map)return;if(atU.tBg.value!==cloudMat.map){atU.tBg.value=cloudMat.map;cloudMat.map.wrapS=THREE.RepeatWrapping;cloudMat.map.needsUpdate=true;}rtRes.value.set(innerWidth,innerHeight);
+ if(!AP.step)AP.step=atWork();
+ if(AP.step!==true){const t=performance.now();do{if(AP.step.next().done){AP.step=true;break;}}while(performance.now()-t<Math.max(9,dt*600));AP.lastT=-1;AP.job=null;}
+ if(!AP.ready)return;const cfg=AT_T[AP.k],len=AT_LEN[AP.k],go=playing&&!dragging;
+ if(go){AP.t+=dt*cfg.rate*AP.mul;if(AP.t>=len){AP.t=len;AP.end=true;setPlay(false);}}
+ if(AP.k==='cold')AP.tc=AP.t;else AP.tc+=dt*(playing?2.6:.6);
+ atU.uT.value=AP.tc;cyU.uTime.value+=dt*(playing?1:.35);AP.fade=Math.min(1,AP.fade+dt*1.6);atU.uA.value=AP.fade;uni.uAtm.value=AP.fade;
+ const now=performance.now();if(AP.lastT<0){AP.job=null;AP.lastT=AP.t;AP.lastU=now;atFull(atField());}
+ else if(!AP.job&&AP.t!==AP.lastT&&now-AP.lastU>90){AP.lastT=AP.t;AP.lastU=now;AP.job=atField();}
+ if(AP.job){if(dt>.04)atFull(AP.job);if(dt>.04||AP.job.next().done)AP.job=null;}
+ const dv=dt*(playing?1:.3);prU.uPx.value=2/innerHeight;prU.uSz.value=renderer.getPixelRatio()*Math.max(.8,Math.min(1.5,3/camera.position.length()));prM.visible=on('aRn');if(prM.visible)prStep(dv);wdM.visible=on('aWd');if(wdM.visible)wdStep(dv);}
+function atLabels(){
+ if(!AT||!AP.ready)return;const s=on('aPr'),cold=AP.k==='cold',c0=on('aCt'),put=(e,la,lo,v,r=1.022)=>{if(!v){e.style.opacity=0;return;}tmp.copy(ll2v(la,lo,r)).applyMatrix4(earth.matrixWorld);const n=tmp.clone().normalize(),z=camera.position.clone().sub(tmp).normalize();place(e,tmp,n.dot(z)>.18);},txt=(e,t)=>{if(e.textContent!==t)e.textContent=t;};
+ if(cold){txt(atL.hi,`冷高压 ${Math.round(AF.high[2])} 百帕`);txt(atL.lo,`低压 ${Math.round(AF.low[2])}`);}else txt(atL.hi,'副热带高压');
+ {const f=sstep(108,132,AP.t);put(atL.hi,AF.high[0]+(cold?5.5:1),AF.high[1]-(cold?lerp(5,0,f):0),s);};put(atL.lo,cold?AF.low[0]:0,cold?AF.low[1]:0,s&&cold);
+ const m=cold&&AF.front[Math.round(AF.front.length*.2)];put(atL.fr,m?m[0]:0,m?m[1]:0,s&&cold&&AF.str>.3);
+ put(atL.l5,cold?0:AF.ridge+.6-AF.b,cold?0:141,s&&!cold);
+ const st=atStage();if(!cold){txt(atL.rn,['华南雨带','梅雨带','华北雨带',''][st]);put(atL.rn,AF.ridge+(st===1?10.5:st?10:7.5),st===1?133:st?126.5:122,s&&st<3&&on('aRn'));}else atL.rn.style.opacity=0;
+ const y=!cold&&AF.ty;if(y)txt(atL.ty,y.n);put(atL.ty,y?y.q[0]:0,y?y.q[1]:0,!!y&&s);
+ for(const k in atCL)atCL[k].forEach((e,i)=>{if(k!==AP.k||!c0){e.style.opacity=0;return;}const c=AT_CITY[k][i];put(e,c[1],c[2],true,1.017);});
+ for(const k in atDots)atDots[k].visible=k===AP.k&&c0;
+ if(AP.pick)put(atL.pk,AP.pick[0],AP.pick[1],true,1.017);else atL.pk.style.opacity=0;}
+function atRows(){const L=$('atCt');L.innerHTML='';AP.rows=null;const r=atRun[AP.k];if(!r||!r.done)return;const span=AP.k==='cold'?24:20; // same span in every row, so the size of a drop can be compared
+ AP.rows=AT_CITY[AP.k].map((c,i)=>{const b=document.createElement('button');b.className='acr';const T=r.city[i].map(q=>q.T),X=j=>(j/(T.length-1)*100).toFixed(1),hi=(Math.min(...T)+Math.max(...T)+span)/2,Yy=v=>((hi-v)/span*24).toFixed(1),ref=AP.k==='cold'?0:35,has=ref<hi&&ref>hi-span;
+  b.innerHTML=`<b></b><svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">${has?`<path class="z" d="M0 ${Yy(ref)}H100"/>`:''}<path class="l" d="M${T.map((v,j)=>X(j)+' '+Yy(v)).join('L')}"/><path class="n" d="M0 0V24"/></svg><em class="num"></em><span></span>`;
+  b.firstChild.textContent=c[0];b.title=`${c[0]}：过程中最低 ${atDeg(Math.min(...T))}，最高 ${atDeg(Math.max(...T))}`;b.onclick=()=>flyTo(c[1],c[2],innerWidth<innerHeight?3.4:2.2);L.appendChild(b);return {n:b.querySelector('.n'),t:b.querySelector('em'),w:b.querySelector('span')};});}
+function atUI(){
+ if(!AT)return;const set=(e,t)=>{if(e.textContent!==t)e.textContent=t;},cfg=AT_T[AP.k],i=atStage();if(!dragging)$('atT').value=Math.round(AP.t/AT_LEN[AP.k]*1000);set($('atTv'),atWhen());
+ set($('ahT'),atWhen()+' · '+cfg.stages[i][1]);set($('ahS'),cfg.name+'模拟过程');$('ahud').hidden=!AP.ready;
+ document.querySelectorAll('#atCh .ev').forEach((b,j)=>{const c='ev'+(j===i?' now':j>i?' fut':'');if(b.className!==c)b.className=c;});
+ if(!AP.ready||!AF.land)return;if(!AP.rows&&atRun[AP.k]&&atRun[AP.k].done)atRows();AT_CITY[AP.k].forEach((c,j)=>{const q=atCity(AP.k,c),t=atDeg(q.T);set(atCL[AP.k][j].lastChild,t+' '+q.w);atCL[AP.k][j].dataset.w=q.c;if(AP.rows){const r=AP.rows[j];set(r.t,t);set(r.w,q.w);r.n.setAttribute('d',`M${(AP.t/AT_LEN[AP.k]*100).toFixed(1)} 0V24`);}});
+ if(AP.pick){const q=atCity(AP.k,[0,...AP.pick,atAt(AF.T,...AP.pick)-atAt(AF.AN,...AP.pick)]);set(atL.pk,`此处 ${atDeg(q.T)} ${q.w}`);}}
+function atPickAt(la,lo){if(lo<0)lo+=360;AP.pick=lo>62&&lo<172&&la>0&&la<66?[la,lo]:null;}
+function atFly(){const c=AT_T[AP.k].ctr;flyTo(c[0],c[1],innerWidth<innerHeight?4.5:2.75);}
+function atSet(k){AP.k=k;AP.t=0;AP.lastT=-1;AP.end=false;AP.pick=null;atU.uSt.value=k==='cold'?1:0;uni.uAtH.value=k==='high'?1:0;atAll.forEach(e=>e.style.opacity=0);
+ $('aCold').setAttribute('aria-pressed',k==='cold');$('aHigh').setAttribute('aria-pressed',k==='high');bcl.toggle('ahigh',k==='high');H1.textContent=AT_T[k].h1;HP.textContent=AT_T[k].hp;
+ const L=$('atCh');L.innerHTML='';AT_T[k].stages.forEach(s=>{const b=document.createElement('button');b.className='ev';b.innerHTML='<i></i><b></b><em></em><span></span>';b.children[1].textContent=s[1];b.children[2].textContent=s[2];b.children[3].textContent=s[3];b.onclick=()=>{AP.t=s[0]+.01;AP.lastT=-1;AP.end=false;setPlay(true);};L.appendChild(b);});
+ atRows();atLeg();atUI();}
+function setAT(v){if(v===AT)return;AT=v;bcl.toggle('atm',v);atG3.visible=v;cities.forEach(c=>{c.lab.hidden=v;c.m.visible=!v;});applySun();
+ if(v){clouds.visible=false;$('pop').hidden=true;pin.visible=false;popAt=null;uni.dayAll.value=1;ambient.intensity=.75;$('tFollow').setAttribute('aria-pressed',true);unlive();AP.fade=0;atSet(AP.k);setPlay(true);atFly();}
+ else{cyMesh.visible=false;cyU.uN.value=0;uni.uAtm.value=0;uni.dayAll.value=0;ambient.intensity=.1;$('ahud').hidden=true;atAll.forEach(e=>e.style.opacity=0);clouds.visible=on('tCloud')&&!!cloudMat.map;H1.textContent=h1Day;HP.textContent=hpDay;sim=Date.now();setRate(3600);}
+ vars();}
+const atLeg=()=>{const t=on('aTp');$('aTb').hidden=!t;uni.uAtT.value=t?1:0;$('aSn').hidden=AP.k!=='cold';$('aW1').textContent=AP.k==='cold'?'冷空气':'高压周围';$('aW2').textContent=AP.k==='cold'?'暖空气':'西南暖湿气流';};
+$('aCold').onclick=()=>{atSet('cold');setPlay(true);atFly();};$('aHigh').onclick=()=>{atSet('high');setPlay(true);atFly();};
+tog('aCl',v=>{atU.uCl.value=v?1:0;AP.lastT=-1;});tog('aRn',v=>{atU.uRain.value=v?1:0;});tog('aWd');tog('aTp',atLeg);tog('aPr',()=>{AP.lastT=-1;});tog('aCt');
+const atSpd=[.5,1,2,4].map(m=>{const b=document.createElement('button');b.className='b';b.textContent=m+'×';b.setAttribute('aria-pressed',m===1);b.onclick=()=>{AP.mul=m;atSpd.forEach(x=>x.setAttribute('aria-pressed',x===b));};$('atSpd').appendChild(b);return b;});
+$('atT').addEventListener('input',e=>{dragging=true;AP.end=false;AP.t=e.target.value/1000*AT_LEN[AP.k];});['change','pointerup','blur'].forEach(e=>$('atT').addEventListener(e,()=>{dragging=false;}));
+$('play').addEventListener('click',()=>{if(AT&&playing&&AP.end){AP.end=false;AP.t=0;AP.lastT=-1;}});
+
 // ---------- console modules: open/closed state (remembered per browser) and live one-line summaries ----------
-const MODS={},MOD_OPEN={city:1,storm:1,cut:1,quake:1};
+const MODS={},MOD_OPEN={atcity:1,city:1,storm:1,cut:1,quake:1};
 try{Object.assign(MOD_OPEN,JSON.parse(localStorage.getItem('earth.mods')||'{}'));}catch(e){}
 function modOpen(k,v,save=true){MODS[k].b.setAttribute('aria-expanded',v);MODS[k].body.hidden=!v;
  if(save){MOD_OPEN[k]=v?1:0;try{localStorage.setItem('earth.mods',JSON.stringify(MOD_OPEN));}catch(e){}}}
@@ -2193,8 +2582,9 @@ function modSums(){
  set('city',cities.length+' 座城市，点击可飞过去');
  const rg=$('wxReg').selectedOptions[0],yr=$('wxYear').selectedOptions[0];set('storm',rg&&yr?rg.textContent.split(' · ').pop()+' · '+yr.textContent.split(' · ')[0]:'');
  const names=l=>l.filter(e=>on(e.id)).map(e=>e.firstElementChild.firstChild.textContent).join('、')||'全部关闭';
+ set('atcity',AT?(AP.k==='cold'?'日平均气温，点击飞过去':'白天最高气温，点击飞过去'):'');set('atlay',names([...document.querySelectorAll('#mb-atlay .sr')]));
  set('track',names([...document.querySelectorAll('#mb-track .sr')]));
- set('view',names(viewRows.filter(e=>!(e.classList.contains('day-only')&&(WX||GEO))&&!(e.classList.contains('wx-only')&&!WX)&&!(GEO&&(e.id==='tFollow'||e.id==='tCloud')))));
+ set('view',names(viewRows.filter(e=>!(e.classList.contains('day-only')&&(WX||GEO||AT))&&!(e.classList.contains('wx-only')&&!WX)&&!((GEO||AT)&&(e.id==='tFollow'||e.id==='tCloud')))));
  set('dig',dig.on?dig.a.name+' → '+dig.b.name:'看看脚下的对面是哪里');digUI();
  set('cut',dig.on&&on('gCut')?'挖穿时暂时合上':qp.fold&&on('gCut')?'回放时暂时合上':CUTS[cutI].at?'切口在'+CUTS[cutI].n:'切口在北大西洋');set('layer',capU.uSel.value<0?'6 个圈层，3 个分界面':'已选：'+LAYERS[capU.uSel.value].n);
  set('dry',on('gDry')?'地形放大 '+$('gExV').textContent:'查看海底地形');set('quake',qp.on?'回放：'+(qp.ev?qp.ev.n:'全部地震'):'1990 年至今，5.5 级以上');qpUI();set('plate','分离、转换、俯冲、碰撞');set('volc','1,206 座');
@@ -2241,7 +2631,7 @@ function updateUI(S){
 const clock=new THREE.Clock();
 function loop(){
  const dt=Math.min(clock.getDelta(),.1);
- if(live&&playing)sim=Date.now();else if(playing&&!dragging)sim+=dt*1000*rate;
+ if(AT)sim=AP.k==='cold'?Date.UTC(2026,0,12,4,30):Date.UTC(2026,6,15,4,30);else if(live&&playing)sim=Date.now();else if(playing&&!dragging)sim+=dt*1000*rate;
  const S=solar(sim);
  sun.set(Math.cos(S.dec*D2R)*SH.x,Math.sin(S.dec*D2R),Math.cos(S.dec*D2R)*SH.z);
  dl.position.copy(sun).multiplyScalar(10);
@@ -2261,7 +2651,7 @@ function loop(){
   uni.tideM.value=TIDE_M*(384400/Mo.dist)**3;moonSprite.position.copy(moonDir).multiplyScalar(1.02);}
  const curOn=curShown();curGroup.visible=curOn;
  if(curOn){curU.uT.value+=dt;curU.uMon.value=monsoonSummer(sim)?1:-1;}
- updateWx(dt);updateGeo(dt);rtStep();b3Step();
+ updateWx(dt);updateGeo(dt);rtStep();b3Step();atStep(dt);
  if(Math.abs(vo.x-vo.tx)+Math.abs(vo.y-vo.ty)>.3){const k=1-Math.exp(-dt*8);vo.x+=(vo.tx-vo.x)*k;vo.y+=(vo.ty-vo.y)*k;applyVO();}
  if(lightsDirty)drawLights();
  controls.update();
@@ -2270,9 +2660,10 @@ function loop(){
  renderer.render(scene,camera);
  earth.updateMatrixWorld();cdir.copy(camera.position).normalize();
  sunLocal.copy(sun).applyAxisAngle(Y,-earth.rotation.y);
- if(!WX)for(const c of cities){c.m.getWorldPosition(tmp);place(c.lab,tmp,!B3.on&&!(rt.on&&!GEO&&(c.n===rt.a.n||c.n===rt.b.n))&&tmp.clone().normalize().dot(cdir)>.25);}
+ if(!WX&&!AT)for(const c of cities){c.m.getWorldPosition(tmp);place(c.lab,tmp,!B3.on&&!(rt.on&&!GEO&&(c.n===rt.a.n||c.n===rt.b.n))&&tmp.clone().normalize().dot(cdir)>.25);}
  rtLabels();
  b3Labels();
+ atLabels();
  if(sunShown())place(ssLab,ssSprite.position,!B3.on&&sun.dot(cdir)>.25);
  if(tideOn)place(moonLab,moonSprite.position,!B3.on&&moonDir.dot(cdir)>.25);
  {const near=camera.position.length()<3.05;
@@ -2281,7 +2672,7 @@ function loop(){
  if(WX&&season)placeWxLabels(cdir);
  placeGeoLabels(cdir);
  placePop();
- const now=performance.now();if(now-lastUI>100){lastUI=now;updateUI(S);wxUI();modSums();}
+ const now=performance.now();if(now-lastUI>100){lastUI=now;updateUI(S);wxUI();atUI();modSums();}
  requestAnimationFrame(loop);}
 loop();
 status.textContent='正在绘制地表与云层…';
