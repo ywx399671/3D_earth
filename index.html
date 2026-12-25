@@ -456,9 +456,9 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
             <div class="k" id="tdHint">打开开关后，海面按潮高着色，每 5 厘米一条等高线。</div>
             <button class="sr" id="tdB" aria-pressed="false"><span>立体潮峰<small>把起伏放大，看月球和太阳怎么拉起潮峰</small></span><i class="tg"></i></button>
             <div id="tdBox" hidden>
-              <label class="sl">放大倍数<input type="range" id="tdX" min="50" max="250" step="10" value="150"><b class="num" id="tdXV">150万</b></label>
+              <label class="sl">放大倍数<input type="range" id="tdX" min="100" max="400" step="10" value="250"><b class="num" id="tdXV">250万</b></label>
               <div class="k"><b>近月一侧</b>，海水比地心受到的拉力强，被拉向月球；<b>远月一侧</b>受到的拉力弱，被落在后面，也鼓起来。地球转一圈经过两个潮峰，所以多数地方一天涨落两次。</div>
-              <div class="k">点海面选一处，可以跟着它转过潮峰。白圈是平均海面；日月的大小和距离没有按比例画。</div>
+              <div class="k">点海面选一处，可以跟着它转过潮峰。虚线圈是平均海面；镜头跟着月球走，播放几天能看到太阳转过来，鼓包变大变小。日月的大小和距离没有按比例画。</div>
             </div>
             <div id="tcBox">
               <div class="gh2">当地潮汐曲线</div>
@@ -750,7 +750,7 @@ void main(){
  float d=dot(N,sunDir);
  float lit=mix(smoothstep(-.06,.25,d)*max(d+.06,0.)/1.06,.82,dayAll);
  vec3 col=day*(.04+lit*1.12);
- if(uLift>.5)col+=pow(day,vec3(.7))*.17*(1.-smoothstep(-.12,.2,d)); // routes: keep land and sea readable on the night side
+ if(uLift>.5)col+=pow(day,vec3(.7))*.17*uLift*(1.-smoothstep(-.12,.2,d)); // routes: keep land and sea readable on the night side
  if(topoOK>.5&&!dry){vec2 tx=vec2(1./2048.,1./1024.);
   float he=texture2D(topoMap,vUv+vec2(tx.x,0.)).r-texture2D(topoMap,vUv-vec2(tx.x,0.)).r;
   float hn=texture2D(topoMap,vUv+vec2(0.,tx.y)).r-texture2D(topoMap,vUv-vec2(0.,tx.y)).r;
@@ -2070,47 +2070,105 @@ $('tcDay').onclick=()=>tcView('day');$('tcMon').onclick=()=>tcView('mon');
 
 // ---------- 3D tidal bulge: an all-ocean Earth with the tide exaggerated, moon and sun shown by direction ----------
 // Seen from space: the camera stays put, so the globe can be watched turning under the two bulges.
-const B3={on:false,sim:0,k:0,base:1},b3G=new THREE.Group();b3G.visible=false;scene.add(b3G);
-const b3U={moonDir:uni.moonDir,sunDir:uni.sunDir,tideM:uni.tideM,tideS:uni.tideS,uK:{value:0},uBase:{value:1}};
-const b3Sea=new THREE.Mesh(new THREE.SphereGeometry(1,160,120),new THREE.ShaderMaterial({uniforms:b3U,transparent:true,depthWrite:false,extensions:{derivatives:true},
+const B3={on:false,az:null,k:0,base:1},b3G=new THREE.Group();b3G.visible=false;scene.add(b3G);
+const b3U={moonDir:uni.moonDir,sunDir:uni.sunDir,tideM:uni.tideM,tideS:uni.tideS,uK:{value:0},uBase:{value:1},uTime:{value:0}};
+const NOISE=`float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n3(p);p*=2.07;a*=.5;}return s/.96875;}`;
+// water is shaded by how much of it the sight line crosses, so the bulges look deep and the troughs shallow
+const b3Sea=new THREE.Mesh(new THREE.SphereGeometry(1,200,150),new THREE.ShaderMaterial({uniforms:b3U,transparent:true,depthWrite:false,extensions:{derivatives:true},
  vertexShader:`uniform vec3 moonDir;uniform vec3 sunDir;uniform float tideM;uniform float tideS;uniform float uK;uniform float uBase;varying float vH;varying vec3 vN;varying vec3 vP;
  void main(){vec3 n=normalize(position);float cm=dot(n,moonDir),cs=dot(n,sunDir);vH=tideM*(cm*cm-1./3.)+tideS*(cs*cs-1./3.);
   vN=normalize(n-uK/uBase*(2.*tideM*cm*(moonDir-n*cm)+2.*tideS*cs*(sunDir-n*cs)));vP=n*(uBase+vH*uK);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
- fragmentShader:`uniform vec3 sunDir;varying float vH;varying vec3 vN;varying vec3 vP;
- void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);float t=clamp(vH/36.,-1.,1.),fr=pow(1.-max(dot(N,V),0.),2.2);
-  vec3 c=mix(vec3(.16,.42,.85),t>0.?vec3(.24,.86,1.):vec3(.5,.36,1.),abs(t));
-  float q=vH/10.,ln=1.-smoothstep(0.,fwidth(q)*1.4,abs(fract(q+.5)-.5)),sp=pow(max(dot(N,normalize(sunDir+V)),0.),60.);
-  gl_FragColor=vec4(c*(.8+.35*fr)+sp*.35,clamp(.13+.17*abs(t)+.62*fr+ln*.2+sp*.3,0.,.92));}`}));
+ fragmentShader:NOISE+`uniform vec3 sunDir;uniform float uTime;varying float vH;varying vec3 vN;varying vec3 vP;
+ void main(){vec3 V=normalize(cameraPosition-vP),D=-V;float t=clamp(vH/40.,-1.,1.);
+  float b=dot(vP,D),q=b*b-dot(vP,vP)+1.,len=q>0.?-b-sqrt(q):-2.*b;                   // water crossed before the globe, or right through the rim
+  vec3 w=vP*16.+vec3(0.,uTime*.25,uTime*.12);float e=.35,n0=n3(w)+.5*n3(w*2.3);
+  vec3 g=vec3(n3(w+vec3(e,0,0))+.5*n3((w+vec3(e,0,0))*2.3)-n0,n3(w+vec3(0,e,0))+.5*n3((w+vec3(0,e,0))*2.3)-n0,n3(w+vec3(0,0,e))+.5*n3((w+vec3(0,0,e))*2.3)-n0);
+  vec3 N0=normalize(vN),N=normalize(N0-(g-N0*dot(g,N0))*.16);
+  float day=smoothstep(-.35,.55,dot(N0,sunDir)),fr=pow(1.-max(dot(N0,V),0.),3.),a=1.-exp(-len*1.75);
+  vec3 deep=mix(vec3(.10,.13,.46),vec3(.02,.27,.52),smoothstep(-.7,.1,t)),crest=vec3(.10,.72,.86);
+  vec3 c=mix(deep,crest,smoothstep(.05,1.,t)*.8);c*=.82+.36*day;
+  c+=vec3(.25,.62,.9)*fr*(.35+.45*day);                                                 // sky light at grazing angles
+  float hs=max(dot(N,normalize(sunDir+V)),0.);c+=vec3(1.,.95,.82)*(pow(hs,140.)*.75+pow(hs,22.)*.13)*smoothstep(-.05,.2,dot(N0,sunDir));
+  float qh=vH/10.,ln=1.-smoothstep(0.,fwidth(qh)*1.3,abs(fract(qh+.5)-.5));c+=vec3(.5,.85,1.)*ln*.13;
+  gl_FragColor=vec4(c,clamp(a+.1+ln*.07+fr*.25,0.,.97));}`}));
 b3Sea.frustumCulled=false;b3Sea.renderOrder=4;b3G.add(b3Sea);
-const b3Ring=new THREE.Mesh(new THREE.RingGeometry(.9965,1.0035,180),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,depthWrite:false}));b3Ring.renderOrder=5;b3G.add(b3Ring); // mean sea level, for comparison
-const b3Moon=new THREE.Mesh(new THREE.SphereGeometry(.1,32,24),new THREE.MeshLambertMaterial({color:0xd6dce6,emissive:0x2a2f3a}));b3G.add(b3Moon);
-const b3Sun=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));b3Sun.scale.set(.62,.62,1);b3G.add(b3Sun);
+const b3Ring=(()=>{const p=[];for(let i=0;i<180;i++){if(i%3===2)continue;for(const k of [i,i+1])p.push(Math.cos(k*2*D2R),Math.sin(k*2*D2R),0);} // mean sea level, dashed
+ const m=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(p,3)),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.75,depthWrite:false}));m.renderOrder=5;m.frustumCulled=false;b3G.add(m);return m;})();
+
+// ---- moon: drawn in code. Maria and bright-rayed craters sit at their real selenographic positions; small craters are random ----
+const MARIA=[[34,-17,21,17],[47,-35,13,8],[27,18,13,11],[8,30,17,11],[17,59,9,7.5],[-3,48,9,9],[-10,53,9,12],[-15,34,7.5,7.5],[-20,-15,15,11],[-10,-22,11,9],[-24,-39,8.5,8],[20,-52,22,20],[2,-45,19,14],[38,-60,17,16],[13,4,7,5],[2,-1,7,4],[57,-20,24,4.5],[57,14,24,4.5],[-19,-94,5,5,.8],[27,147,5,4.5,.9],[-52,-170,24,19,.4],[-35,163,6,5,.8]]; // lat, lon, half-widths E-W and N-S in degrees, darkness
+const RAYED=[[-43.3,-11.4,1.5,62],[9.6,-20.1,1.6,20],[8.1,-38,.8,14],[23.7,-47.4,.8,11],[16.1,46.8,.6,10],[-8.9,61.1,2.1,9],[-22,128,1,34],[5,104,1.2,30],[-7,-65,.6,12],[51.6,-9.4,1.7,0]];
+function* moonTexture(){ // a generator, so it can be built in short slices between frames
+ const W=1024,H=512,hgt=new Float32Array(W*H),alb=new Float32Array(W*H),V=new Float32Array(W*H*3);let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+ const field=function*(w,h,fr,oc,o){const a=new Float32Array(w*h);for(let y=0;y<h;y++){yield;const t=(y+.5)/h*Math.PI,sn=Math.sin(t),cs=Math.cos(t);for(let x=0;x<w;x++){const p=(x+.5)/w*2*Math.PI-Math.PI;a[y*w+x]=fbm(sn*Math.cos(p)*fr+o,cs*fr+o*.7,-sn*Math.sin(p)*fr+o*1.3,oc)-.5;}} // noise on a coarse grid, read back smoothly
+  return (x,y)=>{const u=(x+.5)/W*w-.5,v=Math.max(0,Math.min(h-1.001,(y+.5)/H*h-.5)),x0=Math.floor(u),y0=Math.floor(v),fx=u-x0,fy=v-y0,g=(i,j)=>a[j*w+(i+w)%w];return (g(x0,y0)*(1-fx)+g(x0+1,y0)*fx)*(1-fy)+(g(x0,y0+1)*(1-fx)+g(x0+1,y0+1)*fx)*fy;};};
+ const A=yield* field(192,96,2.6,3,9),B=yield* field(192,96,2.6,3,31),C=yield* field(320,160,8,3,17),D=yield* field(640,320,26,2,5);
+ for(let y=0;y<H;y++){yield;const la0=90-(y+.5)/H*180,cl=Math.cos(la0*D2R),sl=Math.sin(la0*D2R);for(let x=0;x<W;x++){const lo0=(x+.5)/W*360-180,i=y*W+x,a=A(x,y),b=B(x,y),c=C(x,y),e=D(x,y);
+  V[i*3]=cl*Math.cos(lo0*D2R);V[i*3+1]=sl;V[i*3+2]=-cl*Math.sin(lo0*D2R);
+  const la=la0+a*26+c*13+e*4,lo=lo0+(b*26+c*-15+e*4)/Math.max(.35,cl);let g=0; // ragged shores, and seas that run into each other
+  for(const [ma,mo,w,h,k] of MARIA){const dy=(la-ma)/h;if(dy>2.2||dy<-2.2)continue;const dx=(((lo-mo+900)%360)-180)*cl/w,q=dx*dx+dy*dy;if(q<5)g+=(k||1)*Math.exp(-q*1.15);}
+  const t=Math.max(0,Math.min(1,(g-.33)/.2)),m=t*t*(3-2*t)*Math.min(1,.62+g*.42);
+  alb[i]=(.80+c*.22+a*.16+e*.2)*(1-m*(.50+a*.25+c*.18));hgt[i]=a*.35*(1-m*.8)+c*.5*(1-m*.85)+e*.42*(1-m*.8)-m*.14;}}
+ const stamp=function*(la,lo,R,dep,ray,fresh){ // crater: bowl, raised rim, ejecta; optional bright rays
+  const cx=Math.cos(la*D2R)*Math.cos(lo*D2R),cy=Math.sin(la*D2R),cz=-Math.cos(la*D2R)*Math.sin(lo*D2R),ext=Math.max(R*2.1,ray||0),y0=Math.max(0,Math.floor((90-la-ext)/180*H)),y1=Math.min(H-1,Math.ceil((90-la+ext)/180*H)),ph=rnd()*6;
+  for(let y=y0;y<=y1;y++){if(ray)yield;const l=90-(y+.5)/H*180,hw=Math.min(180,ext/Math.max(.05,Math.cos(l*D2R))+1),x0=Math.floor((lo-hw+180)/360*W),x1=Math.ceil((lo+hw+180)/360*W);
+   for(let xx=x0;xx<=x1&&xx-x0<W;xx++){const x=(xx%W+W)%W,i=y*W+x,dt=V[i*3]*cx+V[i*3+1]*cy+V[i*3+2]*cz,d=Math.acos(Math.min(1,dt))/D2R,q=d/R;
+    if(q<2.1){hgt[i]+=dep*(q<1?q*q*1.35-1:.35*Math.exp(-(q-1)*3.4));if(fresh)alb[i]+=fresh*(q<1?.6:Math.exp(-(q-1)*2.5)*.6);}
+    if(ray&&d<ray&&q>.8){const dy=l-la,dx=(((xx+.5)/W*360-180)-lo)*Math.cos((l+la)/2*D2R),an=Math.atan2(dy,dx),st=vn(Math.cos(an)*5+ph,Math.sin(an)*5+ph,1)*.55+vn(Math.cos(an)*17+ph,Math.sin(an)*17,d*.12)*.45,r=Math.max(0,(st-.5)/.3),z=1-d/ray;alb[i]+=.42*Math.min(1,r)*z*z*(.55+.9*vn(V[i*3]*22+3,V[i*3+1]*22,V[i*3+2]*22))+.12*Math.exp(-q*.6);}}}};
+ for(let k=0;k<2600;k++){if(k%20===0)yield;const la=Math.asin(rnd()*2-1)/D2R,lo=rnd()*360-180,R=.45*Math.pow(1-rnd()*.985,-.55),i=Math.min(H-1,Math.floor((90-la)/180*H))*W+Math.floor((lo+180)/360*W);
+  if(alb[i]<.55&&rnd()<.82)continue;yield* stamp(la,lo,Math.min(R,5),.16*Math.pow(R,.65),0,rnd()<.06?.28:0);} // maria are younger: fewer craters
+ for(const [la,lo,R,ray] of RAYED)yield* stamp(la,lo,Math.max(R,.9),.3,ray,ray?.3:-.3);
+ const px=new Uint8Array(W*H*4);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,o=((H-1-y)*W+x)*4,a=Math.max(0,Math.min(1,alb[i]));px[o]=a*255;px[o+1]=Math.max(0,Math.min(255,128+hgt[i]*110));px[o+3]=255;}
+ const T=new THREE.DataTexture(px,W,H,THREE.RGBAFormat);T.wrapS=THREE.RepeatWrapping;T.magFilter=THREE.LinearFilter;T.minFilter=THREE.LinearFilter;T.needsUpdate=true;return T;}
+const b3MU={map:{value:(()=>{const t=new THREE.DataTexture(new Uint8Array([190,128,0,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;})()},sunDir:uni.sunDir},b3Moon=new THREE.Mesh(new THREE.SphereGeometry(.16,72,54),new THREE.ShaderMaterial({uniforms:b3MU,extensions:{derivatives:true},
+ vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vE;varying vec3 vU;varying vec3 vP;void main(){vUv=uv;mat3 m=mat3(modelMatrix);vN=normalize(m*normal);vU=m*vec3(0.,1.,0.);vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform sampler2D map;uniform vec3 sunDir;varying vec2 vUv;varying vec3 vN;varying vec3 vU;varying vec3 vP;
+ void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP),E=normalize(cross(vU,N)+vec3(1e-5)),Nn=cross(N,E);vec2 d=vec2(1./1024.,1./512.);
+  float cl=max(sqrt(1.-pow(dot(N,normalize(vU)),2.)),.12),he=texture2D(map,vUv+vec2(d.x,0.)).g-texture2D(map,vUv-vec2(d.x,0.)).g,hn=texture2D(map,vUv+vec2(0.,d.y)).g-texture2D(map,vUv-vec2(0.,d.y)).g;
+  vec3 B=normalize(N-(E*he/cl+Nn*hn)*2.1);float a=texture2D(map,vUv).r,l=dot(N,sunDir),lb=max(dot(B,sunDir),0.),nv=max(dot(N,V),.05);
+  float lit=lb/(lb+nv)*1.75*smoothstep(-.03,.12,l),amb=.15*(.75+.5*dot(B,normalize(V+vec3(0.,.5,0.)))); // Lommel-Seeliger: the full moon looks evenly bright; faint earthshine
+  gl_FragColor=vec4(vec3(1.,.975,.93)*a*lit+vec3(.62,.72,.92)*a*amb,1.);}`}));b3G.add(b3Moon);
+// ---- sun ----
+const b3SU={uTime:b3U.uTime,uA:{value:1}},b3Sun=new THREE.Mesh(new THREE.SphereGeometry(.2,48,32),new THREE.ShaderMaterial({uniforms:b3SU,transparent:true,
+ vertexShader:`varying vec3 vN;varying vec3 vP;varying vec3 vL;void main(){vL=normal;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:NOISE+`uniform float uTime;uniform float uA;varying vec3 vN;varying vec3 vP;varying vec3 vL;void main(){float m=max(dot(normalize(vN),normalize(cameraPosition-vP)),0.);
+  float g=fbm(vL*9.+uTime*.06),f=fbm(vL*24.-uTime*.1),sp=smoothstep(.30,.22,fbm(vL*3.2+5.));float i=(.55+.45*pow(m,.55))*(.82+.36*g)*(.9+.2*f)*(1.-.45*sp);
+  gl_FragColor=vec4(mix(vec3(1.,.42,.08),vec3(1.,.93,.68),clamp(i*1.15-.25,0.,1.))*(.75+.45*i),uA);}`}));b3G.add(b3Sun);
+const b3Glow=new THREE.Sprite(new THREE.SpriteMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),q=g.createRadialGradient(128,128,0,128,128,128);
+ [[0,'rgba(255,205,120,.85)'],[.3,'rgba(255,170,70,.6)'],[.42,'rgba(255,140,50,.26)'],[.65,'rgba(255,120,40,.08)'],[1,'rgba(255,110,30,0)']].forEach(a=>q.addColorStop(...a));g.fillStyle=q;g.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);})(),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));b3Glow.scale.set(1.15,1.15,1);b3G.add(b3Glow);
 const b3Ray=c=>{const l=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3)),new THREE.LineBasicMaterial({color:c,transparent:true,opacity:.6}));l.frustumCulled=false;b3G.add(l);return l;},b3RM=b3Ray(0xaad2ff),b3RS=b3Ray(0xffd27a);
 const b3Dot=new THREE.Mesh(new THREE.SphereGeometry(.024,16,12),new THREE.MeshBasicMaterial({color:0xffb547})),b3RP=b3Ray(0xffb547);b3Dot.renderOrder=6;b3G.add(b3Dot);
 const b3L={moon:mkLab('月球','moon'),sun:mkLab('太阳','sun'),near:mkLab('近月潮峰','b3'),far:mkLab('远月潮峰','b3'),here:mkLab('','b3 here')};Object.values(b3L).forEach(e=>e.style.opacity=0);
 const b3H=n=>{const cm=n.dot(moonDir),cs=n.dot(sun);return uni.tideM.value*(cm*cm-1/3)+TIDE_S*(cs*cs-1/3);}; // tide in cm for a world direction
 function b3Clear(p){const C=camera.position,u=p.clone().sub(C),L=u.length();u.divideScalar(L);const b=-C.dot(u),q=b*b-C.lengthSq()+1;return !(q>0&&b>0&&b-Math.sqrt(q)<L);} // not behind the globe
 function b3Set(v){
- B3.on=v;b3G.visible=v;atmo.visible=on('tAtmo')&&!v;if(!GEO)clouds.visible=on('tCloud')&&!!cloudMat.map&&!v;
- const small=innerWidth<=860;controls.maxDistance=v&&small?12:9;
+ B3.on=v;b3G.visible=v;B3.az=null;uni.term.value=on('tTerm')&&!v?1:0;if(v){uni.glint.value=0;ssSprite.visible=false;if(!B3.moon){const g=B3.moon=moonTexture(),step=()=>{const t=performance.now();let q;do q=g.next();while(!q.done&&performance.now()-t<9);if(q.done)b3MU.map.value=q.value;else setTimeout(step,4);};setTimeout(step,1500);}}else applySun();atmo.visible=on('tAtmo')&&!v;if(!GEO)clouds.visible=on('tCloud')&&!!cloudMat.map&&!v;
+ const small=innerWidth<=860;controls.maxDistance=v&&small?14:9;if(!GEO)controls.minDistance=v?3:1.6;
  if(!v){Object.values(b3L).forEach(e=>e.style.opacity=0);if(!WX&&!GEO&&camera.position.length()>4.4)flyTo(...v2ll(camera.position.clone().applyAxisAngle(Y,-earth.rotation.y)),small?5.6:3.7);return;}
  // view from above, choosing the side that shows the bulge best in profile while the sun is not hidden behind the globe
  const h=v=>new THREE.Vector3(v.x,0,v.z).normalize(),mh=h(moonDir),sh=h(sun),d=new THREE.Vector3();let best=-9;
  for(let a=0;a<360;a+=5){const c=new THREE.Vector3(Math.cos(a*D2R),0,Math.sin(a*D2R)),m=c.dot(mh),q=c.dot(sh),sc=Math.sqrt(1-Math.min(1,m*m))+.8*Math.min(Math.sqrt(1-Math.min(1,q*q)),.6)-.12*q-.06*m;if(sc>best){best=sc;d.copy(c);}}
  d.multiplyScalar(.8).addScaledVector(Y,.6).applyAxisAngle(Y,-earth.rotation.y);
- flyTo(...v2ll(d),small?10.5:6.4);fly.world=true;fly.rot=earth.rotation.y;}
+ flyTo(...v2ll(d),small?12.4:6.4);fly.world=true;fly.rot=earth.rotation.y;}
 function b3Step(){
- const v=tideShown()&&on('tdB');if(v!==B3.on||(v&&Math.abs(sim-B3.sim)>216e5))b3Set(v);B3.sim=sim;if(!v)return; // re-aim after a jump in time
- const X=+$('tdX').value,k=X*1e4/637.1e6;B3.k=k;B3.base=1.015+30*k;b3U.uK.value=k;b3U.uBase.value=B3.base;uni.uTide.value=0;uni.uLift.value=1;moonSprite.visible=false;
- const small=innerWidth<=860,rm=Math.max(small?1.55:1.95,B3.base+60*k+.2),rs=rm+(small?.28:.55),top=n=>B3.base+b3H(n)*k,D=camera.position.length();
+ const v=tideShown()&&on('tdB');if(v!==B3.on)b3Set(v);if(!v)return;
+ // turn with the moon, so the bulge stays in profile while the sun drifts round over the month
+ const az0=az(moonDir);if(B3.az!==null){const da=az0-B3.az;if(fly&&fly.world)fly.rot+=da;else camera.position.applyAxisAngle(Y,da);}B3.az=az0;b3U.uTime.value=performance.now()/1000;
+ const X=+$('tdX').value,k=X*1e4/637.1e6;B3.k=k;B3.base=1.015+30*k;b3U.uK.value=k;b3U.uBase.value=B3.base;uni.uTide.value=0;uni.uLift.value=2.4;moonSprite.visible=false;
+ const small=innerWidth<=860,rm=Math.max(small?1.6:2.05,B3.base+60*k+.3),rs=rm+(small?.3:.6),top=n=>B3.base+b3H(n)*k,D=camera.position.length();
  b3Ring.quaternion.copy(camera.quaternion);b3Ring.scale.setScalar(B3.base/Math.sqrt(1-(B3.base/D)**2));
- b3Moon.position.copy(moonDir).multiplyScalar(rm);b3Sun.position.copy(sun).multiplyScalar(rs);
+ b3Moon.position.copy(moonDir).multiplyScalar(rm);b3Sun.position.copy(sun).multiplyScalar(rs);b3Glow.position.copy(b3Sun.position);const sz=small?.75:1;b3Moon.scale.setScalar(sz);b3Sun.scale.setScalar(sz);b3Glow.scale.setScalar(1.15*sz);
+ {const x=moonDir.clone().negate(),y=Y.clone().addScaledVector(x,-x.y).normalize();b3Moon.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,new THREE.Vector3().crossVectors(x,y)));} // same face towards the Earth
+ // when the sun comes between us and the globe, fade it out instead of covering the view
+ {const c=camera.position.clone().normalize(),q=sun.dot(c),p=Math.sqrt(1-q*q)*rs;B3.sa=q>0?Math.max(0,Math.min(1,(p-1.35)/.35)):1;b3SU.uA.value=B3.sa;b3Sun.visible=B3.sa>.01;b3Glow.material.opacity=B3.sa;b3RS.material.opacity=.6*B3.sa;}
  const ray=(l,n,a,b)=>{const p=l.geometry.attributes.position;p.setXYZ(0,n.x*a,n.y*a,n.z*a);p.setXYZ(1,n.x*b,n.y*b,n.z*b);p.needsUpdate=true;};
- ray(b3RM,moonDir,top(moonDir),rm-.1);ray(b3RS,sun,top(sun),rs-.1);
+ ray(b3RM,moonDir,top(moonDir),rm-.16*sz);ray(b3RS,sun,top(sun),rs-.2*sz);
  b3Dot.visible=b3RP.visible=!!TC.at;if(TC.at){const n=ll2v(TC.at.lat,TC.at.lon).normalize().applyAxisAngle(Y,earth.rotation.y);B3.n=n;ray(b3RP,n,1,top(n));b3Dot.position.copy(n).multiplyScalar(top(n));}}
 function b3Labels(){
  if(!B3.on)return;const k=B3.k,put=(e,p,v=true)=>place(e,p,v&&b3Clear(p)),far=moonDir.clone().negate();
- put(b3L.moon,b3Moon.position);put(b3L.sun,b3Sun.position);put(b3L.near,moonDir.clone().multiplyScalar(B3.base+b3H(moonDir)*k));put(b3L.far,far.multiplyScalar(B3.base+b3H(moonDir)*k));
+ const up=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion),lift=innerWidth<=860?.13:.17;put(b3L.moon,b3Moon.position.clone().addScaledVector(up,lift));put(b3L.sun,b3Sun.position.clone().addScaledVector(up,lift*1.25),B3.sa>.5);put(b3L.near,moonDir.clone().multiplyScalar(B3.base+b3H(moonDir)*k));put(b3L.far,far.multiplyScalar(B3.base+b3H(moonDir)*k));
  if(!TC.at){b3L.here.style.opacity=0;return;}const h=b3H(B3.n),t=`此处 ${tcCm(h)}`;if(b3L.here.textContent!==t)b3L.here.textContent=t;put(b3L.here,b3Dot.position);}
 tog('tdB',v=>{$('tdBox').hidden=!v;if(v&&!on('tTide'))$('tTide').click();});
 $('tdX').oninput=()=>{$('tdXV').textContent=$('tdX').value+'万';};
