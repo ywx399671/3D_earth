@@ -115,13 +115,15 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
 .hud[hidden],body:not(.geo) .hud{display:none}.hud b{font-size:22px;font-weight:700;line-height:1.35}.hud span{font-size:12.5px;color:#b9c7dc}
 .noSide .hud{left:50%}
 @media(max-width:860px){.hud,.noSide .hud{left:50%;top:62px;bottom:auto;padding:6px 16px 7px}.hud b{font-size:17px}}
-.hud b span{font-size:inherit;color:inherit}#dhC{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:9px;vertical-align:-1px}#dhC[hidden]{display:none}
+.hud b span{font-size:inherit;color:inherit}body:not(.geo):not(.wx) #rhud:not([hidden]){display:flex}.geo #rhud{display:none}
+#dhC,#rhC{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:9px;vertical-align:-1px}#dhC[hidden]{display:none}
 .digpick #stage canvas{cursor:crosshair}
 @media(max-width:860px){.digcut .lab.geol{display:none}.digcut .lab.digl.st{transform:translate(10px,-50%)}}
 @media(max-width:520px){.hud{width:calc(100vw - 24px);white-space:normal;text-align:center}}
 #tpNote{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.4}
 </style>
 <div class="hud" id="dhud" hidden><b class="num"><i id="dhC" hidden></i><span id="dhT"></span></b><span class="num" id="dhS"></span></div>
+<div class="hud" id="rhud" hidden><b class="num"><i id="rhC"></i><span id="rhT"></span></b><span class="num" id="rhS"></span></div>
 <div class="hud" id="qhud" hidden><b class="num" id="qhT"></b><span class="num" id="qhS"></span></div>
 <div id="tp" hidden><div class="h"><div class="nm" id="tpNm"></div><button class="x" id="tpX" aria-label="关闭">×</button></div><div class="sub" id="tpSub"></div><div id="tpRows"></div><div id="tpNote" hidden></div></div>
 <div id="pop" hidden>
@@ -347,6 +349,10 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
 #digPick{min-height:38px}#digRes{display:flex;flex-direction:column;gap:6px;padding:10px 0 2px;border-top:1px solid rgba(140,170,220,.11)}
 .dr{display:flex;gap:12px;font-size:13px;line-height:1.5}.dr span{flex:none;color:var(--dim)}.dr b{font-weight:500}#digOff{margin-left:auto}#digOff::after{display:none}
 .lab.digl{border-color:#ffd27a;color:#ffe9bd;z-index:1}.lab.digl.up{transform:translate(-50%,calc(-100% - 26px))}
+.rtsel{display:grid;grid-template-columns:1fr 34px 1fr;gap:6px}.rtsel .b{padding-left:10px}#rtSwap{padding:0}.rtact{display:flex}#rtGo{flex:1;min-height:38px;background:var(--acc);border-color:var(--acc);color:#1b1205;font-weight:500}
+#rtRes{display:flex;flex-direction:column;gap:7px;padding-top:10px;border-top:1px solid rgba(140,170,220,.11)}#rtEv{display:flex;flex-direction:column;gap:3px}
+.rtbar{position:relative;height:10px}#rtBar{height:100%;border-radius:5px}#rtNow{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px rgba(5,10,22,.8);text-decoration:none}#rtRes .pleg{padding:0}#rtOff::after{display:none}
+.lab.rtl{border-color:#ffd27a;color:#ffe9bd}.lab.rtr{font-size:11.5px;padding:1px 7px;border-color:rgba(220,230,255,.4);color:#d3dcee;transform:translate(-50%,30%)}
 .lab.geop{font-size:12px;border-color:rgba(255,255,255,.22);background:rgba(8,10,24,.5);color:#c9d6ea;transform:translate(-50%,-50%)}
 .lab.geod{font-size:11.5px;padding:0 6px;border-color:rgba(255,255,255,.3);background:rgba(8,10,24,.7);transform:translate(-50%,-50%)}
 .lab.geol{font-size:13px;background:rgba(10,6,4,.7);border-color:rgba(255,220,170,.55);transform:translate(-50%,-50%)}
@@ -472,6 +478,28 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
           <div class="mh"><button class="mt" aria-expanded="false" aria-controls="mb-city"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.300s4.800-4.400 4.800-7.800a4.800 4.800 0 0 0-9.600 0c0 3.400 4.800 7.800 4.800 7.800z"/><circle cx="8" cy="6.500" r="1.700"/></svg><span class="mn"><b>城市当地时间</b><em id="ms-city"></em></span><i class="chev"></i></button></div>
           <div class="mb" id="mb-city" hidden>
             <div id="list"></div></div>
+        </section>
+        <section class="mod" id="m-route">
+          <div class="mh"><button class="mt" aria-expanded="false" aria-controls="mb-route"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.800 12.500C3 5.500 9 2.500 14 4.500"/><circle cx="1.900" cy="12.900" r="1.200"/><circle cx="14" cy="4.800" r="1.200"/><path d="M6.500 9.500l3.200-1.300M8.600 6.300l1.100 1.900-.6 2.100"/></svg><span class="mn"><b>航线与昼夜</b><em id="ms-route"></em></span><i class="chev"></i></button></div>
+          <div class="mb" id="mb-route" hidden>
+            <div class="rtsel"><select class="b" id="rtA" aria-label="出发城市"></select><button class="b" id="rtSwap" aria-label="对调出发和到达" title="对调出发和到达">⇄</button><select class="b" id="rtB" aria-label="到达城市"></select></div>
+            <div class="chips" id="rtPre"></div>
+            <label class="sl">当地起飞<input type="range" id="rtDep" min="0" max="1425" step="15" value="780"><b class="num" id="rtDepV">13:00</b></label>
+            <div class="k" id="rtSame" hidden>请选两座不同的城市。</div>
+            <div class="rtact"><button class="b" id="rtGo">起飞</button></div>
+            <div id="rtRes" hidden>
+              <div class="dr"><span>航程</span><b class="num" id="rtKm"></b></div>
+              <div class="dr"><span>到达</span><b class="num" id="rtArr"></b></div>
+              <div class="dr"><span>纬度</span><b class="num" id="rtTop"></b></div>
+              <div class="gh2">沿途昼夜</div>
+              <div class="rtbar"><div id="rtBar"></div><s id="rtNow"></s></div>
+              <div class="pleg"><span><i style="background:#ffd27a"></i>白天</span><span><i style="background:#ff9060"></i>晨昏</span><span><i style="background:#7f9dff"></i>黑夜</span></div>
+              <div id="rtEv"></div>
+              <button class="sr" id="rtRh" aria-pressed="true"><span>对比固定方向的航线<small id="rtWhy"></small></span><i class="tg"></i></button>
+              <button class="more" id="rtOff">清除航线</button>
+            </div>
+            <div class="k">按平均时速 850 公里估算，日出日落按地面计算。真实航班还要避开风、空域和机场限制，路线会有出入。</div>
+          </div>
         </section>
       </div>
     </div>
@@ -678,7 +706,7 @@ vertexShader:`uniform sampler2D reliefMap;uniform float uDry;uniform float uExag
 varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
 float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
 void main(){vUv=uv;vLoc=position;vec3 pos=position;if(uDry>.5&&reliefOK>.5)pos*=1.+relH(uv)*uExag/6371000.;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(pos,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-fragmentShader:`uniform sampler2D topoMap;uniform float topoOK;uniform float landOK;uniform sampler2D landMap;uniform sampler2D dayMap;uniform sampler2D nightMap;uniform vec3 sunDir;uniform float term;uniform float ready;uniform float lights;uniform float expo;uniform float dayAll;uniform float glint;uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;uniform float uCut;uniform float uHalf;uniform mat3 uCutM;uniform float uDim;uniform float uTide;uniform vec3 moonDir;uniform float tideM;uniform float tideS;
+fragmentShader:`uniform sampler2D topoMap;uniform float topoOK;uniform float landOK;uniform sampler2D landMap;uniform sampler2D dayMap;uniform sampler2D nightMap;uniform vec3 sunDir;uniform float term;uniform float ready;uniform float lights;uniform float expo;uniform float dayAll;uniform float glint;uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;uniform float uCut;uniform float uLift;uniform float uHalf;uniform mat3 uCutM;uniform float uDim;uniform float uTide;uniform vec3 moonDir;uniform float tideM;uniform float tideS;
 varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
 float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
 vec3 floorCol(float d){vec3 c=mix(vec3(.72,.64,.5),vec3(.62,.54,.44),smoothstep(0.,1500.,d));c=mix(c,vec3(.53,.47,.41),smoothstep(1500.,4000.,d));
@@ -693,6 +721,7 @@ void main(){
  float d=dot(N,sunDir);
  float lit=mix(smoothstep(-.06,.25,d)*max(d+.06,0.)/1.06,.82,dayAll);
  vec3 col=day*(.04+lit*1.12);
+ if(uLift>.5)col+=pow(day,vec3(.7))*.17*(1.-smoothstep(-.12,.2,d)); // routes: keep land and sea readable on the night side
  if(topoOK>.5&&!dry){vec2 tx=vec2(1./2048.,1./1024.);
   float he=texture2D(topoMap,vUv+vec2(tx.x,0.)).r-texture2D(topoMap,vUv-vec2(tx.x,0.)).r;
   float hn=texture2D(topoMap,vUv+vec2(0.,tx.y)).r-texture2D(topoMap,vUv-vec2(0.,tx.y)).r;
@@ -1033,7 +1062,7 @@ function setRate(r){rate=r;live=r===1;if(live)sim=Date.now();rateBtns.forEach((x
 const rateBtns=RATES.map(([t,r])=>{const b=document.createElement('button');b.className='b';b.textContent=t;b.title=r===1?'跳到此刻的真实时间，并按真实速度走':'';b.onclick=()=>setRate(r);b.setAttribute('aria-pressed',r===rate);$('rates').appendChild(b);return b;});
 const unlive=()=>{if(live){live=false;rateBtns[0].setAttribute('aria-pressed',false);}};
 const seasonBtns=SEASONS.map(([t,mo,da])=>{const b=document.createElement('button');b.className='b';b.textContent=t;
- b.onclick=()=>{unlive();const d=new Date(sim);sim=Date.UTC(d.getUTCFullYear(),mo,da,d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds());};$('seasons').appendChild(b);return {b,mo,da};});
+ b.onclick=()=>{unlive();const d=new Date(sim);sim=Date.UTC(d.getUTCFullYear(),mo,da,d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds());if(rt.on)rtPlan();};$('seasons').appendChild(b);return {b,mo,da};});
 const tod=$('tod');
 tod.addEventListener('input',()=>{dragging=true;unlive();const d=new Date(sim);sim=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())+tod.value*6e4;});
 ['change','pointerup','blur'].forEach(e=>tod.addEventListener(e,()=>{dragging=false;}));
@@ -1497,7 +1526,7 @@ const TRENCHES=[
  ['秘鲁-智利海沟',-23.4,-71.6,8065,''],['阿留申海沟',51.2,-174.0,7679,''],['爪哇海沟',-10.3,110.0,7290,'印度洋最深处']];
 const RIDGES=[['大西洋中脊',22,-45],['东太平洋海隆',-12,-110],['印度洋中脊',-22,68],['珠穆朗玛峰 8849 m',27.99,86.93]];
 let GEO=false,geoPrevPlay=true,reliefLoading=false;
-Object.assign(uni,{reliefMap:{value:null},reliefOK:{value:0},uDry:{value:0},uExag:{value:15},uCut:{value:0},uCutM:{value:new THREE.Matrix3()},uHalf:{value:0},uDim:{value:0},uSlice:{value:9}});
+Object.assign(uni,{reliefMap:{value:null},reliefOK:{value:0},uDry:{value:0},uExag:{value:15},uCut:{value:0},uCutM:{value:new THREE.Matrix3()},uHalf:{value:0},uLift:{value:0},uDim:{value:0},uSlice:{value:9}});
 
 // ---- cutaway caps: three quarter-discs closing the removed octant (x>0, y>0, z>0 in globe space) ----
 const capU={uB:{value:vb},uCol:{value:LAYERS.map(l=>new THREE.Color(l.c))},uSel:{value:-1},uTime:{value:0},uDim:{value:0},sunDir:{value:sun}};
@@ -1877,6 +1906,84 @@ function placeGeoLabels(cdir){
   if(inCut(loc)){o.el.style.opacity=0;continue;}
   _g1.copy(loc).applyMatrix4(earth.matrixWorld);place(o.el,_g1,_g1.clone().normalize().dot(cdir)>.25);}}
 
+// ---------- flight routes: great circle between two cities, coloured by the daylight met on the way (day mode) ----------
+const RT_V=850,RT_N=300,rt={on:false,fly:false,a:null,b:null,dep:0,dur:1,w:0,pts:[],ev:[]}; // km/h average, samples per route
+const RT_C={day:'#ffd27a',dusk:'#ff9060',night:'#7f9dff'},rtG=new THREE.Group();rtG.visible=false;earth.add(rtG);
+const rtRes={value:new THREE.Vector2(1,1)},rtMat=px=>new THREE.ShaderMaterial({uniforms:{uRes:rtRes,uPx:{value:px}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ vertexShader:`attribute vec3 other;attribute float side;attribute vec4 col;uniform vec2 uRes;uniform float uPx;varying vec4 vC;
+ void main(){vC=col;mat4 m=projectionMatrix*modelViewMatrix;vec4 a=m*vec4(position,1.),b=m*vec4(other,1.);vec2 d=(b.xy/b.w-a.xy/a.w)*uRes;d=length(d)>1e-4?normalize(d):vec2(1.,0.);
+  a.xy+=(vec2(-d.y,d.x)*side-d*.4)*uPx/uRes*2.*a.w;gl_Position=a;}`,fragmentShader:`varying vec4 vC;void main(){gl_FragColor=vC;}`});
+const rtLine=new THREE.Mesh(new THREE.BufferGeometry(),rtMat(1.7)),rtRhumb=new THREE.Mesh(new THREE.BufferGeometry(),rtMat(1));
+[rtLine,rtRhumb].forEach(m=>{m.frustumCulled=false;m.renderOrder=2;rtG.add(m);});
+function rtRibbon(mesh,pts,col,dash){ // pts: unit vectors; just above the clouds
+ const P=[],O=[],D=[],C=[],I=[];for(let i=0;i<pts.length-1;i++){if(dash&&i%4>1)continue;const a=pts[i],b=pts[i+1],n=P.length/3,c=col(i),R=1.016;
+  [[a,b,1],[a,b,-1],[b,a,-1],[b,a,1]].forEach(([x,y,q])=>{P.push(x.x*R,x.y*R,x.z*R);O.push(y.x*R,y.y*R,y.z*R);D.push(q);C.push(...c);});I.push(n,n+1,n+2,n+1,n+3,n+2);}
+ const g=new THREE.BufferGeometry();[['position',P,3],['other',O,3],['side',D,1],['col',C,4]].forEach(([k,v,n])=>g.setAttribute(k,new THREE.Float32BufferAttribute(v,n)));g.setIndex(I);mesh.geometry.dispose();mesh.geometry=g;}
+const rtPlane=(()=>{const p=[[0,1],[.13,.72],[.13,.28],[.95,-.22],[.95,-.42],[.13,-.16],[.1,-.66],[.36,-.86],[.36,-1],[0,-.9]],sh=new THREE.Shape();
+ p.concat(p.slice(1,-1).reverse().map(([x,y])=>[-x,y])).forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));
+ const g=new THREE.Group(),geo=new THREE.ShapeGeometry(sh);[[1.45,0x0b1424,0],[1,0xffffff,.02]].forEach(([k,c,z],i)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide,transparent:true,opacity:i?1:.75,depthWrite:false}));m.scale.set(k,k,1);m.position.z=z;m.renderOrder=3+i;g.add(m);});
+ rtG.add(g);return g;})();
+const rtLA=mkLab('','rtl'),rtLB=mkLab('','rtl'),rtLR=mkLab('固定方向的航线','rtr');[rtLA,rtLB,rtLR].forEach(e=>e.style.opacity=0);
+const rtAt=f=>{const w=rt.w,k=Math.sin(w);return rt.a.v.clone().multiplyScalar(Math.sin((1-f)*w)/k).addScaledVector(rt.b.v,Math.sin(f*w)/k).normalize();};
+const rtSun=(v,ms)=>{const S=solar(ms);return Math.asin(Math.max(-1,Math.min(1,v.dot(ll2v(S.dec,S.lon)))))/D2R;}; // solar altitude, degrees
+const rtKind=el=>el>-.833?'day':el>-6?'dusk':'night',rtHM=ms=>{const m=Math.round(ms/6e4);return (m>=60?Math.floor(m/60)+' 小时 ':'')+m%60+' 分';};
+const rtWall=(tz,ms)=>{const o={};F(tz,{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)).forEach(p=>o[p.type]=+p.value);return Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute);};
+const rtLocal=(tz,ms)=>{const d=new Date(rtWall(tz,ms));return `${d.getUTCMonth()+1}月${d.getUTCDate()}日 ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;};
+const rtWhere=v=>{const [la,lo]=v2ll(v),n=locate(la,lo).name;return n==='偏远地区'?fmtLL(la,lo):n;};
+function rtRhumbPts(A,B){ // constant compass bearing: straight on a Mercator map
+ const mer=l=>Math.log(Math.tan(Math.PI/4+l*D2R/2)),a=mer(A.la),b=mer(B.la),dl=((B.lo-A.lo+540)%360)-180,p=[];
+ for(let i=0;i<=RT_N;i++){const k=i/RT_N,la=Math.abs(b-a)>1e-6?(2*Math.atan(Math.exp(a+(b-a)*k))-Math.PI/2)/D2R:A.la;p.push(ll2v(la,((A.lo+dl*k+540)%360)-180).normalize());}
+ let d=0;for(let i=1;i<p.length;i++)d+=p[i].angleTo(p[i-1])*6371;return {p,d};}
+const rtCity=n=>{const t=TZ.find(t=>t[0]===n);return {n,la:t[1],lo:t[2],tz:t[3],v:ll2v(t[1],t[2]).normalize()};};
+function rtPlan(move){ // (re)compute the route for the chosen cities, departure time and the current date
+ const a=rtCity($('rtA').value),b=rtCity($('rtB').value),same=a.n===b.n;$('rtSame').hidden=!same;if(same)return rtClear();
+ unlive();setPlay(false);const day=new Date(rtWall(a.tz,sim)),want=Date.UTC(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate(),0,+$('rtDep').value);
+ let dep=want;for(let i=0;i<3;i++)dep+=want-rtWall(a.tz,dep);
+ Object.assign(rt,{on:true,fly:false,a,b,dep,w:a.v.angleTo(b.v)});rt.km=rt.w*6371;rt.dur=rt.km/RT_V*36e5;sim=dep;
+ rt.pts=[];rt.ev=[];let top=0,pe=null;
+ for(let i=0;i<=RT_N;i++){const k=i/RT_N,v=rtAt(k),el=rtSun(v,dep+k*rt.dur),la=Math.asin(v.y)/D2R;if(Math.abs(la)>Math.abs(top))top=la;rt.pts.push({v,kind:rtKind(el)});
+  if(pe!==null&&(pe>-.833)!==(el>-.833)){const q=(i-1+(-.833-pe)/(el-pe))/RT_N;rt.ev.push({up:el>pe,t:q*rt.dur,v:rtAt(q)});}pe=el;}
+ const rgb={};for(const k in RT_C){const c=new THREE.Color(RT_C[k]);rgb[k]=[c.r,c.g,c.b,1];}
+ rtRibbon(rtLine,rt.pts.map(p=>p.v),i=>rgb[rt.pts[i].kind]);const R=rtRhumbPts(a,b);rtRibbon(rtRhumb,R.p,()=>[.86,.9,1,.75],true);rt.rh=R.p[RT_N/2|0];
+ // panel
+ rtLA.textContent='出发 · '+a.n;rtLB.textContent='到达 · '+b.n;$('rtDepV').textContent=`${pad($('rtDep').value/60|0)}:${pad($('rtDep').value%60)}`;
+ $('rtKm').textContent=`${Math.round(rt.km).toLocaleString('en-US')} 公里，约 ${rtHM(rt.dur)}`;const dd=Math.floor(rtWall(b.tz,dep+rt.dur)/864e5)-Math.floor(want/864e5);
+ $('rtArr').textContent=rtLocal(b.tz,dep+rt.dur)+(dd<0?'（当地，比出发早一天）':dd>0?'（当地，次日）':'（当地）');
+ const ex=R.d-rt.km;$('rtTop').textContent=`${top<0?'最南':'最北'}到${top<0?'南':'北'}纬 ${Math.round(Math.abs(top))}°`;
+ $('rtWhy').textContent=ex/rt.km<.01?'这条航线和固定方向的航线几乎一样长。':`地图上看着“直”的固定方向航线（虚线）有 ${Math.round(R.d).toLocaleString('en-US')} 公里，要多飞 ${Math.round(ex).toLocaleString('en-US')} 公里（${Math.round(ex/rt.km*100)}%）。`+(Math.abs(top)>Math.max(Math.abs(a.la),Math.abs(b.la))+8?`地球是圆的，往${top<0?'南':'北'}极方向绕反而更近。`:'');
+ const st=[];rt.pts.forEach((p,i)=>{if(!i||p.kind!==rt.pts[i-1].kind)st.push(`${RT_C[p.kind]} ${i/RT_N*100}%`);const nx=rt.pts[i+1];if(!nx||nx.kind!==p.kind)st.push(`${RT_C[p.kind]} ${Math.min(100,(i+1)/RT_N*100)}%`);});$('rtBar').style.background=`linear-gradient(90deg,${st.join(',')})`;
+ const L=$('rtEv');L.innerHTML='';(rt.ev.length?rt.ev:[null]).forEach(e=>{const d=document.createElement('div');d.className='dr';d.innerHTML='<span></span><b></b>';
+  d.children[0].textContent=e?(e.up?'日出':'日落'):'途中';d.children[1].textContent=e?`起飞后 ${rtHM(e.t)}，${rtWhere(e.v)}`:rt.pts[0].kind==='day'?'全程白天，看不到日出日落':'全程天黑，看不到日出日落';L.appendChild(d);});
+ $('rtRes').hidden=false;
+ if(move){const m=rtAt(.5),[la,lo]=v2ll(m);flyTo(Math.max(-62,Math.min(62,la)),lo,(rt.w<.5?2.3:rt.w<1.1?2.8:3.5)*(innerWidth<=860?2:1));}
+ rtUI();}
+function rtGo(){rtPlan(!rt.on);if(!rt.on)return;rt.fly=true;if(rate===1||rate===86400)setRate(3600);else setPlay(true);}
+function rtClear(){rt.on=rt.fly=false;rtG.visible=false;$('rtRes').hidden=true;$('rhud').hidden=true;[rtLA,rtLB,rtLR].forEach(e=>e.style.opacity=0);}
+const rtF=()=>{const f=(sim-rt.dep)/rt.dur;return f<1e-4?0:f>1-1e-4?1:f;};
+function rtStep(){
+ const show=rt.on&&!WX&&!GEO;rtG.visible=show;uni.uLift.value=show?1:0;if(!show)return;
+ if(rt.fly&&sim>=rt.dep+rt.dur){rt.fly=false;sim=rt.dep+rt.dur;setPlay(false);}
+ const f=rtF(),v=rtAt(f),up=v.clone(),fw=rtAt(Math.min(1,f+.002)).sub(rtAt(Math.max(0,f-.002)));fw.addScaledVector(up,-fw.dot(up)).normalize();
+ rtRes.value.set(innerWidth,innerHeight);rtRhumb.visible=on('rtRh');rtPlane.position.copy(v).multiplyScalar(1.022);
+ rtPlane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(fw,up),fw,up));rtPlane.scale.setScalar(.026*Math.min(1.5,camera.position.length()-1));}
+function rtLabels(){
+ const show=rt.on&&!WX&&!GEO,lim=1/camera.position.length();
+ [[rtLA,rt.a&&rt.a.v,1],[rtLB,rt.b&&rt.b.v,1],[rtLR,rt.rh,on('rtRh')]].forEach(([e,v,k])=>{if(!show||!k){e.style.opacity=0;return;}tmp.copy(v).multiplyScalar(1.016).applyMatrix4(earth.matrixWorld);place(e,tmp,tmp.clone().normalize().dot(cdir)>lim+.03);});}
+function rtUI(){
+ const h=$('rhud');h.hidden=!rt.on;if(!rt.on)return;const set=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t;},f=rtF(),v=rtAt(f),k=rtKind(rtSun(v,sim));
+ $('rhC').style.background=RT_C[k];$('rtNow').style.left=f*100+'%';set('rtGo',rt.fly?'重新起飞':f>=1?'再飞一次':'起飞');
+ if(f<=0){set('rhT',`${rt.a.n} → ${rt.b.n}`);set('rhS',`当地时间 ${rtLocal(rt.a.tz,rt.dep)} 起飞`);return;}
+ if(f>=1){set('rhT','到达'+rt.b.n);set('rhS',`当地时间 ${rtLocal(rt.b.tz,rt.dep+rt.dur)}，飞了 ${rtHM(rt.dur)}`);return;}
+ const nx=rt.ev.find(e=>e.t>f*rt.dur);set('rhT',`${{day:'白天',dusk:'晨昏',night:'黑夜'}[k]} · 已飞 ${rtHM(f*rt.dur)}`);
+ set('rhS',`${rtWhere(v)} · 还有 ${Math.round((1-f)*rt.km).toLocaleString('en-US')} 公里`+(nx?` · ${rtHM(nx.t-f*rt.dur)}后${nx.up?'日出':'日落'}`:''));}
+{const G={America:'美洲',Europe:'欧洲',Atlantic:'欧洲',Asia:'亚洲',Africa:'非洲',Indian:'非洲',Australia:'大洋洲',Pacific:'大洋洲'};
+ ['rtA','rtB'].forEach((id,i)=>{const sel=$(id);for(const g of ['亚洲','欧洲','美洲','非洲','大洋洲']){const o=document.createElement('optgroup');o.label=g;TZ.filter(t=>G[t[3].split('/')[0]]===g).forEach(t=>o.appendChild(new Option(t[0],t[0])));sel.appendChild(o);}
+  sel.value=['北京','纽约'][i];sel.onchange=()=>rtPlan(true);});
+ [['北京','纽约'],['伦敦','东京'],['新加坡','纽约'],['悉尼','圣地亚哥']].forEach(([a,b])=>{const e=document.createElement('button');e.className='b';e.textContent=a+' → '+b;e.onclick=()=>{$('rtA').value=a;$('rtB').value=b;rtPlan(true);};$('rtPre').appendChild(e);});
+ $('rtSwap').onclick=()=>{const a=$('rtA').value;$('rtA').value=$('rtB').value;$('rtB').value=a;rtPlan(true);};
+ $('rtDep').oninput=()=>{$('rtDepV').textContent=`${pad($('rtDep').value/60|0)}:${pad($('rtDep').value%60)}`;if(rt.on)rtPlan();};
+ $('rtGo').onclick=rtGo;$('rtOff').onclick=()=>{rtClear();setPlay(true);};tog('rtRh');}
+
 // ---------- console modules: open/closed state (remembered per browser) and live one-line summaries ----------
 const MODS={},MOD_OPEN={city:1,storm:1,cut:1,quake:1};
 try{Object.assign(MOD_OPEN,JSON.parse(localStorage.getItem('earth.mods')||'{}'));}catch(e){}
@@ -1892,6 +1999,7 @@ function modSums(){
  for(const k in MODS){const m=MODS[k];if(m.sw)m.el.classList.toggle('lit',on(m.sw.id));}
  set('tide',$('tdPh').textContent+' · '+$('tdTy').textContent);set('cur',monsoonSummer(sim)?'北印度洋：夏季风期':'北印度洋：冬季风期');
  const lp=document.querySelector('#lpre [aria-pressed=true]');set('light',lp?lp.textContent:`自定义 · α ${$('lav').textContent}，β ${$('lbv').textContent}`);
+ set('route',rt.on?`${rt.a.n} → ${rt.b.n}，${Math.round(rt.km).toLocaleString('en-US')} 公里`:'两座城市之间怎么飞最近');rtUI();
  set('city',cities.length+' 座城市，点击可飞过去');
  const rg=$('wxReg').selectedOptions[0],yr=$('wxYear').selectedOptions[0];set('storm',rg&&yr?rg.textContent.split(' · ').pop()+' · '+yr.textContent.split(' · ')[0]:'');
  const names=l=>l.filter(e=>on(e.id)).map(e=>e.firstElementChild.firstChild.textContent).join('、')||'全部关闭';
@@ -1963,7 +2071,7 @@ function loop(){
   uni.tideM.value=TIDE_M*(384400/Mo.dist)**3;moonSprite.position.copy(moonDir).multiplyScalar(1.02);}
  const curOn=curShown();curGroup.visible=curOn;
  if(curOn){curU.uT.value+=dt;curU.uMon.value=monsoonSummer(sim)?1:-1;}
- updateWx(dt);updateGeo(dt);
+ updateWx(dt);updateGeo(dt);rtStep();
  if(Math.abs(vo.x-vo.tx)+Math.abs(vo.y-vo.ty)>.3){const k=1-Math.exp(-dt*8);vo.x+=(vo.tx-vo.x)*k;vo.y+=(vo.ty-vo.y)*k;applyVO();}
  if(lightsDirty)drawLights();
  controls.update();
@@ -1972,7 +2080,8 @@ function loop(){
  renderer.render(scene,camera);
  earth.updateMatrixWorld();cdir.copy(camera.position).normalize();
  sunLocal.copy(sun).applyAxisAngle(Y,-earth.rotation.y);
- if(!WX)for(const c of cities){c.m.getWorldPosition(tmp);place(c.lab,tmp,tmp.clone().normalize().dot(cdir)>.25);}
+ if(!WX)for(const c of cities){c.m.getWorldPosition(tmp);place(c.lab,tmp,!(rt.on&&!GEO&&(c.n===rt.a.n||c.n===rt.b.n))&&tmp.clone().normalize().dot(cdir)>.25);}
+ rtLabels();
  if(sunShown())place(ssLab,ssSprite.position,sun.dot(cdir)>.25);
  if(tideOn)place(moonLab,moonSprite.position,moonDir.dot(cdir)>.25);
  {const near=camera.position.length()<3.05;
