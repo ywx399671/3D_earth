@@ -664,7 +664,7 @@ void main(){
   vec3 base=(h<-5.||wet)?floorCol(max(-h,30.)):day;
   col=base*(.04+lit*1.12)*sh;ocean=0.;}
  vec3 H=normalize(sunDir+V);
- col+=pow(max(dot(N,H),0.),55.)*ocean*.75*smoothstep(-.05,.15,d)*vec3(1.,.93,.8)*glint;
+ col+=pow(max(dot(N,H),0.),55.)*ocean*.75*smoothstep(-.05,.15,d)*vec3(1.,.93,.8)*glint*(1.-uDim);
  col+=exp(-d*d*70.)*vec3(.5,.18,.04)*.22*(1.-dayAll);
  if(uTide>.5&&ocean>.01){
   // equilibrium tide: lunar + solar degree-2 potential, in cm
@@ -683,7 +683,7 @@ void main(){
  col+=(nl*nl*1.45+nl*.32)*(1.-smoothstep(-.14,.06,d))*(1.-dayAll);
  float fw=fwidth(d)*1.5+.002;
  col=mix(col,vec3(1.,.78,.42),(1.-smoothstep(0.,fw,abs(d)))*term*.85*(1.-dayAll));
- if(uDim>.5)col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.45)*.5;
+ if(uDim>.5){vec3 g=pow(max(col,0.),vec3(.62));col=mix(vec3(dot(g,vec3(.3,.59,.11))),g,.8)*.72;} // under quakes: lift the dark ocean, hold back bright land
  float fr=pow(1.-max(dot(N,V),0.),3.);
  col=mix(col,vec3(.35,.6,1.),fr*.55*clamp(d+.35,0.,1.));
  gl_FragColor=vec4(col,1.);
