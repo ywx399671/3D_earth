@@ -111,13 +111,18 @@ header p{margin:0;color:#a9bfd8;font-size:14.5px;line-height:1.8}
 #tp .h{display:flex;justify-content:space-between;gap:8px}#tp .nm{font-size:15px;font-weight:700;line-height:1.35}#tp .sub{color:var(--dim);font-size:12px;margin-bottom:6px}
 #tp .x{background:none;border:0;color:var(--dim);font-size:20px;line-height:1;cursor:pointer;width:32px;height:32px;margin:-6px -8px 0 0;flex:none}
 #tp .rw{display:flex;justify-content:space-between;gap:10px;padding:2px 0}#tp .rw span:first-child{color:var(--dim);flex:none}#tp .rw span:last-child{text-align:right}
-#qhud{position:fixed;z-index:3;left:calc(50% - 180px);bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;padding:9px 22px 10px;border-radius:14px;background:rgba(6,12,26,.74);border:1px solid var(--line);pointer-events:none;white-space:nowrap;transition:left .35s ease}
-#qhud[hidden],body:not(.geo) #qhud{display:none}#qhud b{font-size:22px;font-weight:700;line-height:1.35}#qhud span{font-size:12.5px;color:#b9c7dc}
-.noSide #qhud{left:50%}
-@media(max-width:860px){#qhud,.noSide #qhud{left:50%;top:62px;bottom:auto;padding:6px 16px 7px}#qhud b{font-size:17px}}
+.hud{position:fixed;z-index:3;left:calc(50% - 180px);bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;padding:9px 22px 10px;border-radius:14px;background:rgba(6,12,26,.74);border:1px solid var(--line);pointer-events:none;white-space:nowrap;transition:left .35s ease}
+.hud[hidden],body:not(.geo) .hud{display:none}.hud b{font-size:22px;font-weight:700;line-height:1.35}.hud span{font-size:12.5px;color:#b9c7dc}
+.noSide .hud{left:50%}
+@media(max-width:860px){.hud,.noSide .hud{left:50%;top:62px;bottom:auto;padding:6px 16px 7px}.hud b{font-size:17px}}
+.hud b span{font-size:inherit;color:inherit}#dhC{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:9px;vertical-align:-1px}#dhC[hidden]{display:none}
+.digpick #stage canvas{cursor:crosshair}
+@media(max-width:860px){.digcut .lab.geol{display:none}.digcut .lab.digl.st{transform:translate(10px,-50%)}}
+@media(max-width:520px){.hud{width:calc(100vw - 24px);white-space:normal;text-align:center}}
 #tpNote{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.4}
 </style>
-<div id="qhud" hidden><b class="num" id="qhT"></b><span class="num" id="qhS"></span></div>
+<div class="hud" id="dhud" hidden><b class="num"><i id="dhC" hidden></i><span id="dhT"></span></b><span class="num" id="dhS"></span></div>
+<div class="hud" id="qhud" hidden><b class="num" id="qhT"></b><span class="num" id="qhS"></span></div>
 <div id="tp" hidden><div class="h"><div class="nm" id="tpNm"></div><button class="x" id="tpX" aria-label="关闭">×</button></div><div class="sub" id="tpSub"></div><div id="tpRows"></div><div id="tpNote" hidden></div></div>
 <div id="pop" hidden>
   <div class="h"><div><div class="nm" id="pNm"></div><div class="sub num"><span id="pLL"></span><span class="mode" id="pMode"></span></div></div><button class="x" id="pX" aria-label="关闭">×</button></div>
@@ -337,7 +342,11 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
 .qe b{display:block;font-size:13.5px;font-weight:500;line-height:1.4}.qe small{font-size:12px;color:var(--dim)}.qe em{font-style:normal;font-size:12px;color:var(--dim);white-space:nowrap}
 .lab.qev{border-color:rgba(255,120,90,.8);color:#ffe1d6;transform:translate(-50%,calc(-100% - 26px))}
 .lab.qring{width:44px;height:44px;padding:0;border:2px solid #ffb199;background:none;border-radius:50%;transform:translate(-50%,-50%);animation:qring 1.8s ease-out infinite}
+.lab.qring.dg{border-color:#ffd27a}
 @keyframes qring{from{transform:translate(-50%,-50%) scale(.5)}to{transform:translate(-50%,-50%) scale(1.25);border-color:transparent}}
+#digPick{min-height:38px}#digRes{display:flex;flex-direction:column;gap:6px;padding:10px 0 2px;border-top:1px solid rgba(140,170,220,.11)}
+.dr{display:flex;gap:12px;font-size:13px;line-height:1.5}.dr span{flex:none;color:var(--dim)}.dr b{font-weight:500}#digOff{margin-left:auto}#digOff::after{display:none}
+.lab.digl{border-color:#ffd27a;color:#ffe9bd;z-index:1}.lab.digl.up{transform:translate(-50%,calc(-100% - 26px))}
 .lab.geop{font-size:12px;border-color:rgba(255,255,255,.22);background:rgba(8,10,24,.5);color:#c9d6ea;transform:translate(-50%,-50%)}
 .lab.geod{font-size:11.5px;padding:0 6px;border-color:rgba(255,255,255,.3);background:rgba(8,10,24,.7);transform:translate(-50%,-50%)}
 .lab.geol{font-size:13px;background:rgba(10,6,4,.7);border-color:rgba(255,220,170,.55);transform:translate(-50%,-50%)}
@@ -510,6 +519,21 @@ details.notes{flex-direction:column;margin-top:14px;padding:0 4px}
             <div class="gh2">三个主要分界面</div>
             <div id="geoBounds"></div></div>
         </section>
+        <section class="mod" id="m-dig">
+          <div class="mh"><button class="mt" aria-expanded="false" aria-controls="mb-dig"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M8 1v14M6.200 13.200L8 15l1.800-1.800"/></svg><span class="mn"><b>挖穿地球</b><em id="ms-dig"></em></span><i class="chev"></i></button></div>
+          <div class="mb" id="mb-dig" hidden>
+            <button class="b" id="digPick" aria-pressed="false">在地球上选起点</button>
+            <div class="gh2">或直接从这些城市出发</div>
+            <div class="chips" id="digCity"></div>
+            <div id="digRes" hidden>
+              <div class="dr"><span>起点</span><b id="digFrom"></b></div>
+              <div class="dr"><span>对面</span><b id="digTo"></b></div>
+              <div class="dr"><span>坐标</span><b class="num" id="digLL"></b></div>
+              <div class="chips"><button class="b" id="digPlay">暂停</button><button class="b" id="digBack" hidden>从对面跳回来</button><button class="more" id="digOff">退出</button></div>
+            </div>
+            <div class="k">下落时间按本页的圈层密度计算，假设隧道里没有空气、不会熔化，也不计地球自转。</div>
+          </div>
+        </section>
         <section class="mod" id="m-dry">
           <div class="mh"><button class="mt" aria-expanded="false" aria-controls="mb-dry"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 4h13M2 13.500l3.500-5 2.500 3 2-2.500 4 4.500"/></svg><span class="mn"><b>去掉海水</b><em id="ms-dry"></em></span><i class="chev"></i></button><button class="sw" id="gDry" aria-pressed="false" aria-label="显示去掉海水"><i class="tg"></i></button></div>
           <div class="mb" id="mb-dry" hidden>
@@ -623,7 +647,7 @@ const vo={x:0,y:0,tx:0,ty:0};
 const bcl=document.body.classList;
 // shift the globe away from the console: left of it on wide screens, above it on narrow ones
 function targets(){const wide=innerWidth>860,noS=bcl.contains('noSide');
- vo.tx=wide&&!noS?180:0;vo.ty=!wide&&!noS?Math.round(innerHeight*.24):0;}
+ vo.tx=wide&&!noS?180:0;vo.ty=!wide&&!noS?Math.round(innerHeight*(bcl.contains('digcut')?.19:.24)):0;}
 function applyVO(){camera.setViewOffset(innerWidth,innerHeight,vo.x,vo.y,innerWidth,innerHeight);camera.updateProjectionMatrix();}
 function vars(){}
 function resize(){
@@ -654,13 +678,13 @@ vertexShader:`uniform sampler2D reliefMap;uniform float uDry;uniform float uExag
 varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
 float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
 void main(){vUv=uv;vLoc=position;vec3 pos=position;if(uDry>.5&&reliefOK>.5)pos*=1.+relH(uv)*uExag/6371000.;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(pos,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-fragmentShader:`uniform sampler2D topoMap;uniform float topoOK;uniform float landOK;uniform sampler2D landMap;uniform sampler2D dayMap;uniform sampler2D nightMap;uniform vec3 sunDir;uniform float term;uniform float ready;uniform float lights;uniform float expo;uniform float dayAll;uniform float glint;uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;uniform float uCut;uniform mat3 uCutM;uniform float uDim;uniform float uTide;uniform vec3 moonDir;uniform float tideM;uniform float tideS;
+fragmentShader:`uniform sampler2D topoMap;uniform float topoOK;uniform float landOK;uniform sampler2D landMap;uniform sampler2D dayMap;uniform sampler2D nightMap;uniform vec3 sunDir;uniform float term;uniform float ready;uniform float lights;uniform float expo;uniform float dayAll;uniform float glint;uniform sampler2D reliefMap;uniform float uDry;uniform float uExag;uniform float reliefOK;uniform float uCut;uniform float uHalf;uniform mat3 uCutM;uniform float uDim;uniform float uTide;uniform vec3 moonDir;uniform float tideM;uniform float tideS;
 varying vec2 vUv;varying vec3 vN;varying vec3 vP;varying vec3 vLoc;
 float relH(vec2 q){vec4 t=texture2D(reliefMap,q);return t.g*6400.-(1.-t.r)*8000.;}
 vec3 floorCol(float d){vec3 c=mix(vec3(.72,.64,.5),vec3(.62,.54,.44),smoothstep(0.,1500.,d));c=mix(c,vec3(.53,.47,.41),smoothstep(1500.,4000.,d));
  c=mix(c,vec3(.41,.37,.35),smoothstep(4000.,6000.,d));return mix(c,vec3(.2,.17,.23),smoothstep(6000.,8000.,d));}
 void main(){
- if(uCut>.5){vec3 k=uCutM*vLoc;if(k.x>0.&&k.y>0.&&k.z>0.)discard;}
+ if(uCut>.5){vec3 k=uCutM*vLoc;if(k.z>0.&&(uHalf>.5||(k.x>0.&&k.y>0.)))discard;}
  bool dry=uDry>.5&&reliefOK>.5;
  vec3 N=normalize(vN);vec3 V=normalize(cameraPosition-vP);
  vec3 day=ready>.5?texture2D(dayMap,vUv).rgb:vec3(.06,.2,.4);
@@ -1086,7 +1110,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
  if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
  if(moved>6||dt>600)return;
  mp.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mp,camera);
- if(GEO)return tectClick(e.clientX,e.clientY);
+ if(GEO)return dig.pick?digClick(e.clientX,e.clientY):dig.on?null:tectClick(e.clientX,e.clientY);
  const h=ray.intersectObject(globe)[0];if(!h)return;
  openPop(h.uv.y*180-90,h.uv.x*360-180);});
 function placePop(){
@@ -1473,7 +1497,7 @@ const TRENCHES=[
  ['秘鲁-智利海沟',-23.4,-71.6,8065,''],['阿留申海沟',51.2,-174.0,7679,''],['爪哇海沟',-10.3,110.0,7290,'印度洋最深处']];
 const RIDGES=[['大西洋中脊',22,-45],['东太平洋海隆',-12,-110],['印度洋中脊',-22,68],['珠穆朗玛峰 8849 m',27.99,86.93]];
 let GEO=false,geoPrevPlay=true,reliefLoading=false;
-Object.assign(uni,{reliefMap:{value:null},reliefOK:{value:0},uDry:{value:0},uExag:{value:15},uCut:{value:0},uCutM:{value:new THREE.Matrix3()},uDim:{value:0},uSlice:{value:9}});
+Object.assign(uni,{reliefMap:{value:null},reliefOK:{value:0},uDry:{value:0},uExag:{value:15},uCut:{value:0},uCutM:{value:new THREE.Matrix3()},uHalf:{value:0},uDim:{value:0},uSlice:{value:9}});
 
 // ---- cutaway caps: three quarter-discs closing the removed octant (x>0, y>0, z>0 in globe space) ----
 const capU={uB:{value:vb},uCol:{value:LAYERS.map(l=>new THREE.Color(l.c))},uSel:{value:-1},uTime:{value:0},uDim:{value:0},sunDir:{value:sun}};
@@ -1624,6 +1648,7 @@ let cutI=0;const cutE=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THR
 const v2ll=v=>{const n=v.clone().normalize();return [Math.asin(n.y)/D2R,((Math.atan2(n.z,-n.x)/D2R+360)%360)-180];};
 const ruler=[0,200,400,600].map(d=>({d,el:(()=>{const e=mkLab(d?`${d} km`:'地表','geod');e.style.opacity=0;return e;})(),loc:new THREE.Vector3()}));
 function setCut(i,move=true){
+ digStop();
  if(qp.fold){qp.fold=false;applyGeo();}
  cutI=i;const c=CUTS[i];tpClose();document.querySelectorAll('#cutBtns button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));$('cutTx').textContent=c.d;
  const [a,b,s]=cutE;
@@ -1642,13 +1667,13 @@ function setCut(i,move=true){
 CUTS.forEach((c,i)=>{const b=document.createElement('button');b.className='b';b.textContent=c.n;b.setAttribute('aria-pressed',i===0);b.onclick=()=>setCut(i);$('cutBtns').appendChild(b);});
 
 function applyTect(){
- const q=GEO&&on('gQk')&&!!tect.q,p=GEO&&on('gPl')&&!!tect.p,v=GEO&&on('gVo')&&!!tect.v;
+ const show=GEO&&!dig.on,q=show&&on('gQk')&&!!tect.q,p=show&&on('gPl')&&!!tect.p,v=show&&on('gVo')&&!!tect.v;
  if(!q&&qp.on)qpStop();
  tectG.visible=q||p||v;if(tect.q)tect.q.m.visible=q;if(tect.p)tect.p.m.visible=p;if(tect.v)tect.v.m.visible=v;
- earthMat.depthWrite=!q;gDepth.visible=q;uni.uDim.value=q?1:0;capU.uDim.value=q?1:0;
+ earthMat.depthWrite=!q;gDepth.visible=q;uni.uDim.value=q||(GEO&&dig.on)?1:0;capU.uDim.value=q?1:0;
  ghost.visible=GEO&&cutOn()&&(q||p||v);
  if(GEO&&(on('gQk')||on('gPl')||on('gVo')))loadTect();}
-['gQk','gPl','gVo'].forEach(id=>tog(id,()=>{tpClose();applyTect();}));
+['gQk','gPl','gVo'].forEach(id=>tog(id,()=>{tpClose();digStop(true);applyTect();}));
 const plLabs=PLATELAB.map(([n,la,lo])=>({loc:ll2v(la,lo,1.004),el:(()=>{const e=mkLab(n,'geop');e.style.opacity=0;return e;})()}));
 const tectLabs=ruler.concat(plLabs);
 
@@ -1695,6 +1720,8 @@ function placeTect(){
  for(const r of ruler)put(r.el,r.loc,sh&&cutE[2].dot(camL)>.05);
  const pl=tect.p&&tect.p.m.visible;for(const l of plLabs)put(l.el,l.loc,pl&&seen(l.loc,.03));
  if(qp.on&&qp.ev){const v=qp.t>=qp.ev.t&&seen(qp.ev.loc,.34);put(qRing,qp.ev.loc,v);put(qLab,qp.ev.loc,v);}
+ if(dig.on){const half=dig.open;put(digA,dig.a.loc,half||(dig.done&&inside(dig.a.loc)<.03));put(digB,dig.b.loc,half||(dig.done&&inside(dig.b.loc)<.03));put(digO,dig.b.loc,dig.done&&inside(dig.b.loc)<.03);digB.classList.toggle('up',dig.done);
+  const front=half&&_g2.set(0,0,1).applyQuaternion(digG.quaternion).dot(camL)>.05;for(const l of digLabs)put(l.el,_g2.copy(l.loc).applyQuaternion(digG.quaternion),front);}
  if(!tpAt)return;_g1.copy(tpAt.loc).applyMatrix4(earth.matrixWorld);const vis=seen(tpAt.loc,.34),s=_g1.project(camera),x=(s.x+1)/2*innerWidth,y=(1-s.y)/2*innerHeight,w=tp.offsetWidth,hh=tp.offsetHeight,below=y-hh-16<8;
  tp.style.translate=`${Math.max(8,Math.min(innerWidth-w-8,x-w/2))}px ${below?y+14:y-hh-14}px`;tp.style.opacity=vis?1:0;tp.style.pointerEvents=vis?'auto':'none';}
 
@@ -1711,7 +1738,7 @@ function qpEvents(){ // main shocks and their later M5.5+ quakes nearby, all fro
   const d=e&&new Date(e.t);b.querySelector('b').textContent=e?e.n:'全部地震';b.querySelector('small').textContent=e?`${d.getUTCFullYear()} 年 ${d.getUTCMonth()+1} 月 · ${e.q[4].toFixed(1)} 级`:'1990–2026 年';
   b.querySelector('em').textContent=e?`余震 ${e.after.length} 次`:`${a.length.toLocaleString('en-US')} 次`;b.onclick=()=>qpStart(e);L.appendChild(b);});}
 function qpStart(e){
- if(!tect.q)return;tpClose();const back=!e&&qp.ev; // from one quake to the whole record: pull back to see the globe
+ if(!tect.q)return;digPick(false);digStop(!e);tpClose();const back=!e&&qp.ev; // from one quake to the whole record: pull back to see the globe
  Object.assign(qp,{on:true,play:true,ev:e,t0:e?e.t-3*DAY:qpTimes[0],t1:e?e.t+30*DAY:qpTimes[qpTimes.length-1]});qp.t=qp.t0;
  QPU.uPlay.value=e?2:1;QPU.uT0.value=(qp.t0-TT0)/DAY;$('qhud').hidden=false;qRing.style.opacity=qLab.style.opacity=0;
  if(e){qLab.textContent=`${e.n} · ${e.q[4].toFixed(1)} 级`;
@@ -1745,16 +1772,79 @@ $('qpOff').onclick=qpStop;
 $('qpT').oninput=e=>{if(qp.on){qp.t=qp.t0+(qp.t1-qp.t0)*e.target.value/1000;qpStep(0);qpUI();}};
 [.5,1,2,4].forEach(m=>{const b=document.createElement('button');b.className='b';b.textContent=m+'×';b.setAttribute('aria-pressed',m===1);b.onclick=()=>{qp.mul=m;[...$('qpSpd').children].forEach(x=>x.setAttribute('aria-pressed',x===b));};$('qpSpd').appendChild(b);});
 
+// ---- dig through the Earth: half the globe is removed so the whole tunnel shows, then a free fall to the antipode ----
+const dig={on:false,open:false,pick:false,play:false,done:false,t:0,a:null,b:null},DIG_S=16,DIG_WAIT=1.6; // seconds of animation, pause before the jump
+// fall computed from the layer densities listed above (piecewise linear), one step per second of real time
+const FALL=(()=>{const N=6371,g=new Float64Array(N+1),num=(l,k)=>l[k].match(/[\d.]+/g).map(Number);let m=0;
+ for(let i=1;i<=N;i++){const q=i-.5,l=LAYERS.find(l=>q<l.r1),[a,b]=num(l,'rho');m+=(b+(a-b)*(q-l.r0)/(l.r1-l.r0))*q*q;g[i]=m/i/i;}
+ const k=9.82e-3/g[N],R=[N],V=[0];let q=N,v=0;while(q>0){v+=g[Math.max(1,Math.round(q))]*k;q-=v;R.push(Math.max(q,0));V.push(v);}return {R,V,T:(R.length-1)*2};})();
+function fallAt(t){const h=FALL.T/2,u=Math.min(Math.max(t<=h?t:FALL.T-t,0),h),i=Math.min(Math.floor(u),h-1),k=u-i,mix=l=>l[i]+(l[i+1]-l[i])*k;return {r:mix(FALL.R)*(t<=h?1:-1),v:mix(FALL.V)};}
+const digG=new THREE.Group();digG.visible=false;earth.add(digG);
+digG.add(new THREE.Mesh(new THREE.CircleGeometry(1,256),capMat));
+const digBar=(w,c,o,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,w),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false}));m.position.z=z;digG.add(m);return m;};
+const digTube=digBar(.02,0x05070d,.8,.002),digPath=digBar(.007,0xffd27a,1,.004);digTube.scale.x=2;
+const digBall=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false}));digBall.scale.set(.11,.11,1);digG.add(digBall);
+const digLabs=[[0,.1,-90],[1,.37,-62],[2,.72,-48],[3,.917,-62],[4,.965,-40],[5,.995,-20]].map(([i,q,a])=>({loc:new THREE.Vector3(q*Math.cos(a*D2R),q*Math.sin(a*D2R),.004),el:mkLab(LAYERS[i].n,'geol')}));
+const digA=mkLab('','digl st'),digB=mkLab('','digl'),digO=mkLab('','qring dg');digLabs.map(l=>l.el).concat(digA,digB,digO).forEach(e=>e.style.opacity=0);
+function digPlace(lat,lon,name){
+ let c=null,d=1e9;for(const t of TZ){const k=km(lat,lon,t[1],t[2]);if(k<d){d=k;c=t;}}
+ const land=landAt(lat,lon);return {lat,lon,land,name:name||(land?locate(lat,lon).name:sea(lat,lon)),loc:ll2v(lat,lon,1.004),
+  txt:(land?'陆地':sea(lat,lon)+'海面')+(d<40?'':`，离${c[0]}约 ${Math.round(d/10)*10} 公里`)};}
+function digStart(lat,lon,name){
+ digPick(false);if(qp.on)qpStop();setCut(0);const up0=fly.up0; // setCut also ends a running dig
+ const A=digPlace(lat,lon,name),B=digPlace(-lat,((lon+360)%360)-180);
+ const x=ll2v(lat,lon).normalize(),z=camera.position.clone().applyAxisAngle(Y,-earth.rotation.y).normalize();
+ z.addScaledVector(x,-z.dot(x));if(z.length()<.3){z.set(0,1,0).addScaledVector(x,-x.y);if(z.length()<.1)z.set(1,0,0).addScaledVector(x,-x.x);}z.normalize();
+ const y=new THREE.Vector3().crossVectors(z,x);
+ digG.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));uni.uCutM.value.set(x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z);
+ A.given=name;Object.assign(dig,{on:true,open:true,play:true,done:false,t:-DIG_WAIT,a:A,b:B});selLayer(-1);tpClose();
+ digA.textContent='起点 · '+A.name;digB.textContent='对面 · '+B.name;
+ $('digFrom').textContent=(name?name+'，':'')+A.txt;$('digTo').textContent=B.txt;$('digLL').textContent=fmtLL(lat,lon)+' → '+fmtLL(B.lat,B.lon);$('digRes').hidden=false;$('dhud').hidden=false;
+ applyGeo();
+ const cam=z.clone().multiplyScalar(.93).addScaledVector(x,.24).addScaledVector(y,-.27),up1=x.clone().applyAxisAngle(Y,earth.rotation.y);
+ orbitUp(up1);if(up0.dot(up1)<-.95)up0.addScaledVector(z.clone().applyAxisAngle(Y,earth.rotation.y),.4).normalize();camera.up.copy(up0);
+ // small screens: the whole disc has to fit between the readout and the console
+ const small=innerWidth<=860;if(small)controls.maxDistance=12;bcl.add('digcut');targets();
+ flyTo(...v2ll(cam),small?(bcl.contains('noSide')?6.6:10):3.9);fly.up0=up0;fly.up1=up1;digStep(0);digUI();}
+function digLevel(lat,lon,d){ // back to north-up while flying
+ const up0=camera.up.clone();orbitUp(Y);if(up0.y<-.95)up0.x+=.4;camera.up.copy(up0);flyTo(lat,lon,d);fly.up0=up0;fly.up1=Y.clone();}
+function digClose(){dig.open=false;bcl.remove('digcut');targets();const [a,b,c]=cutE;uni.uCutM.value.set(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);applyGeo();}
+function digStop(move){
+ if(!dig.on)return;const open=dig.open;Object.assign(dig,{on:false,play:false,done:false});digClose();$('digRes').hidden=true;$('dhud').hidden=!dig.pick;
+ digLabs.map(l=>l.el).concat(digA,digB,digO).forEach(e=>e.style.opacity=0);
+ if(move)digLevel(...(open?v2ll(camera.position.clone().applyAxisAngle(Y,-earth.rotation.y)):[dig.b.lat,dig.b.lon]),innerWidth<innerHeight?4.4:3.05);digUI();}
+function digPick(v){dig.pick=v;bcl.toggle('digpick',v);if(v){tpClose();$('dhud').hidden=false;}else if(!dig.on)$('dhud').hidden=true;digUI();}
+function digClick(mx,my){mp.set(mx/innerWidth*2-1,-(my/innerHeight)*2+1);ray.setFromCamera(mp,camera);const h=ray.intersectObject(globe)[0];if(h)digStart(h.uv.y*180-90,h.uv.x*360-180);}
+function digStep(dt){
+ if(!dig.on||dig.done)return;if(dig.play)dig.t+=dt;
+ const f=fallAt(Math.min(Math.max(dig.t/DIG_S,0),1)*FALL.T),q=f.r/6371;dig.f=f;
+ digBall.position.set(q,0,.012);digPath.scale.x=Math.max(1-q,1e-4);digPath.position.x=(1+q)/2;
+ if(dig.t>=DIG_S+1){dig.done=true;dig.play=false;digClose();digLevel(dig.b.lat,dig.b.lon,innerWidth<innerHeight?3.2:2.5);}}
+function digUI(){
+ const set=(id,t)=>{const e=$(id);if(e.textContent!==t)e.textContent=t;};$('digPick').setAttribute('aria-pressed',dig.pick);set('digPick',dig.pick?'点地球上的起点（取消）':'在地球上选起点');
+ if(dig.pick){set('dhT','点地球上任意一处');set('dhS','从那里一直挖到对面，拖动可以转动地球');$('dhC').hidden=true;return;}
+ if(!dig.on)return;set('digPlay',dig.done?'再跳一次':dig.play?'暂停':'继续');$('digBack').hidden=!dig.done;
+ if(dig.done||dig.t>=DIG_S){$('dhC').hidden=true;set('dhT','到达对面：'+dig.b.name);set('dhS',`${dig.b.txt} · 全程 12,742 公里，用时约 ${Math.round(FALL.T/60)} 分钟`);return;}
+ if(dig.t<=0){$('dhC').hidden=true;set('dhT','准备下落');set('dhS',dig.a.name+' → '+dig.b.name);return;}
+ const q=Math.abs(dig.f.r),l=LAYERS.find(l=>q<l.r1)||LAYERS[5],k=(l.r1-q)/(l.r1-l.r0),num=t=>t.match(/[\d.]+/g).map(Number),[p0,p1]=num(l.P),[t0,t1]=l.r1===6371?[15,500]:num(l.T),P=p0+(p1-p0)*k,T=t0+(t1-t0)*k,min=Math.floor(dig.t/DIG_S*FALL.T/60);
+ $('dhC').hidden=false;$('dhC').style.background=l.c;set('dhT',`${l.n} · 深 ${Math.round(6371-q).toLocaleString('en-US')} 公里`);
+ set('dhS',`约 ${(T>=1000?Math.round(T/100)*100:Math.round(T/10)*10).toLocaleString('en-US')} °C · 约 ${P>=10?Math.round(P):P.toFixed(1)} GPa · ${dig.f.v.toFixed(1)} 公里/秒 · 第 ${min} 分钟`);}
+$('digPick').onclick=()=>digPick(!dig.pick);
+$('digPlay').onclick=()=>{if(dig.done)return digStart(dig.a.lat,dig.a.lon,dig.a.given);dig.play=!dig.play;digUI();};
+$('digBack').onclick=()=>digStart(dig.b.lat,dig.b.lon);
+$('digOff').onclick=()=>digStop(true);
+['北京','上海','新加坡','马德里','纽约'].forEach(n=>{const c=TZ.find(t=>t[0]===n),b=document.createElement('button');b.className='b';b.textContent=n;b.onclick=()=>{digStart(c[1],c[2],n);};$('digCity').appendChild(b);});
+
 // ---- controls ----
 function ensureRelief(){
  if(uni.reliefOK.value||reliefLoading)return;reliefLoading=true;status.style.opacity=1;status.textContent='正在加载海底地形…';
  new THREE.TextureLoader().load('relief.png',t=>{t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;uni.reliefMap.value=t;uni.reliefOK.value=1;status.style.opacity=0;},undefined,()=>{status.textContent='海底地形数据加载失败。';});
  const big=!matchMedia('(pointer:coarse)').matches;globe.geometry.dispose();globe.geometry=new THREE.SphereGeometry(1,big?720:400,big?360:200);}
-const cutOn=()=>on('gCut')&&!qp.fold; // qp.fold: closed for a replay whose quake sits over the wedge (Haiti)
+const cutOn=()=>on('gCut')&&!qp.fold&&!dig.on; // qp.fold: closed for a replay whose quake sits over the wedge (Haiti)
 function applyGeo(){const cut=cutOn(),dry=on('gDry');
- interior.visible=GEO&&cut;uni.uCut.value=GEO&&cut?1:0;uni.uDry.value=GEO&&dry?1:0;
+ interior.visible=GEO&&cut;uni.uCut.value=GEO&&(cut||dig.open)?1:0;uni.uHalf.value=dig.open?1:0;digG.visible=GEO&&dig.open;uni.uDry.value=GEO&&dry?1:0;
  if(GEO&&dry)ensureRelief();$('dryBox').hidden=!dry;$('dryHint').hidden=dry;applyTect();}
-tog('gCut',()=>{qp.fold=false;applyGeo();});tog('gDry',applyGeo);tog('gTr');
+tog('gCut',()=>{qp.fold=false;digStop(true);applyGeo();});tog('gDry',applyGeo);tog('gTr');
 $('gEx').oninput=e=>{uni.uExag.value=+e.target.value;$('gExV').textContent=e.target.value+'×';};
 const H1g='地球内部、地震与板块',HPg='切开地球的一角，看从地壳到内核的六个圈层；点右侧的圈层查看温度、密度和压力。地震按真实深度画在地下，把切口移到日本、汤加等俯冲带，能看到震源沿下沉的板块斜着往下排。打开「去掉海水」可以看到没有海水时的海底：海沟、洋脊和大陆架。';
 function setGeo(v){
@@ -1762,7 +1852,7 @@ function setGeo(v){
  if(v){geoPrevPlay=playing;setPlay(false);uni.dayAll.value=1;ambient.intensity=.75;clouds.visible=false;
   cities.forEach(c=>{c.lab.hidden=true;c.m.visible=false;});ssSprite.visible=false;ssLab.hidden=true;$('pop').hidden=true;pin.visible=false;
   H1.textContent=H1g;HP.textContent=HPg;applyGeo();setCut(cutI);
- }else{interior.visible=false;uni.uCut.value=0;uni.uDry.value=0;applyTect();tpClose();fly=null;controls.target.set(0,0,0);orbitUp(Y);if(camera.position.length()<3.05)camera.position.setLength(innerWidth<innerHeight?4.6:3.4);uni.dayAll.value=0;ambient.intensity=.1;
+ }else{digPick(false);digStop();interior.visible=false;uni.uCut.value=0;uni.uDry.value=0;applyTect();tpClose();fly=null;controls.target.set(0,0,0);orbitUp(Y);if(camera.position.length()<3.05)camera.position.setLength(innerWidth<innerHeight?4.6:3.4);uni.dayAll.value=0;ambient.intensity=.1;
   clouds.visible=on('tCloud')&&!!cloudMat.map;cities.forEach(c=>{c.lab.hidden=false;c.m.visible=true;});applySun();
   geoLabs.concat(trLabs,rgLabs,tectLabs).forEach(o=>o.el.style.opacity=0);
   H1.textContent=h1Day;HP.textContent=hpDay;sim=Date.now();setPlay(true);}
@@ -1773,7 +1863,7 @@ $('mDay').onclick=()=>{setGeo(false);setMode(false);modeBtns();};
 $('mWx').onclick=()=>{setGeo(false);setMode(true);modeBtns();};
 $('mGeo').onclick=()=>{if(WX)setMode(false);setGeo(true);modeBtns();};
 
-function updateGeo(dt){if(!GEO)return;capU.uTime.value+=dt;qpStep(dt);if(pin.visible)pin.visible=false;}
+function updateGeo(dt){if(!GEO)return;capU.uTime.value+=dt;qpStep(dt);digStep(dt);if(pin.visible)pin.visible=false;}
 const _g1=new THREE.Vector3(),_g2=new THREE.Vector3();
 function placeGeoLabels(cdir){
  if(!GEO)return;const cut=cutOn(),dry=on('gDry')&&uni.reliefOK.value,ex=uni.uExag.value;
@@ -1782,7 +1872,7 @@ function placeGeoLabels(cdir){
   place(o.el,_g1,_g2.dot(_g1.clone().sub(camera.position).negate().normalize())>.08);}
  const inCut=v=>cut&&inOpen(v);
  for(const o of trLabs.concat(rgLabs)){const [n,la,lo,dep]=o.t;
-  if(!dry||!on('gTr')){o.el.style.opacity=0;continue;}
+  if(!dry||dig.open||!on('gTr')){o.el.style.opacity=0;continue;}
   const loc=ll2v(la,lo,1+(dep&&o.el.classList.contains('geot')?-Math.min(dep,8000)*ex/6371000:.002));
   if(inCut(loc)){o.el.style.opacity=0;continue;}
   _g1.copy(loc).applyMatrix4(earth.matrixWorld);place(o.el,_g1,_g1.clone().normalize().dot(cdir)>.25);}}
@@ -1807,8 +1897,10 @@ function modSums(){
  const names=l=>l.filter(e=>on(e.id)).map(e=>e.firstElementChild.firstChild.textContent).join('、')||'全部关闭';
  set('track',names([...document.querySelectorAll('#mb-track .sr')]));
  set('view',names(viewRows.filter(e=>!(e.classList.contains('day-only')&&(WX||GEO))&&!(e.classList.contains('wx-only')&&!WX)&&!(GEO&&(e.id==='tFollow'||e.id==='tCloud')))));
- set('cut',qp.fold&&on('gCut')?'回放时暂时合上':CUTS[cutI].at?'切口在'+CUTS[cutI].n:'切口在北大西洋');set('layer',capU.uSel.value<0?'6 个圈层，3 个分界面':'已选：'+LAYERS[capU.uSel.value].n);
- set('dry',on('gDry')?'地形放大 '+$('gExV').textContent:'查看海底地形');set('quake',qp.on?'回放：'+(qp.ev?qp.ev.n:'全部地震'):'1990 年至今，5.5 级以上');qpUI();set('plate','分离、转换、俯冲、碰撞');set('volc','1,206 座');}
+ set('dig',dig.on?dig.a.name+' → '+dig.b.name:'看看脚下的对面是哪里');digUI();
+ set('cut',dig.on&&on('gCut')?'挖穿时暂时合上':qp.fold&&on('gCut')?'回放时暂时合上':CUTS[cutI].at?'切口在'+CUTS[cutI].n:'切口在北大西洋');set('layer',capU.uSel.value<0?'6 个圈层，3 个分界面':'已选：'+LAYERS[capU.uSel.value].n);
+ set('dry',on('gDry')?'地形放大 '+$('gExV').textContent:'查看海底地形');set('quake',qp.on?'回放：'+(qp.ev?qp.ev.n:'全部地震'):'1990 年至今，5.5 级以上');qpUI();set('plate','分离、转换、俯冲、碰撞');set('volc','1,206 座');
+ if(dig.on)for(const [k,id] of [['quake','gQk'],['plate','gPl'],['volc','gVo']])if(on(id))set(k,'挖穿时暂时隐藏');}
 
 // ---------- per-frame ----------
 resize();
